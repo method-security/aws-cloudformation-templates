@@ -1,0 +1,125 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: Method AWS Integration Lambda Handler - Shared component for external ID generation
+
+Parameters:
+  MethodApiKey:
+    Description: API key for the Method platform
+    Type: String
+    NoEcho: true
+    Default: ""
+
+Resources:
+  MethodAPIHandlerLambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Path: "/"
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+
+  MethodAWSAccountIntegration:
+    Type: "Custom::MethodAWSAccountIntegration"
+    UpdateReplacePolicy: Retain
+    Properties:
+      ServiceToken: !GetAtt MethodAPICallFunction.Arn
+      APIKey: !Ref MethodApiKey
+      AccountId: !Ref AWS::AccountId
+      AWSPartition: !Ref AWS::Partition
+
+  MethodAPICallFunction:
+    Type: "AWS::Lambda::Function"
+    Properties:
+      Description: "A function to generate external ID for Method AWS integration."
+      Role: !GetAtt MethodAPIHandlerLambdaExecutionRole.Arn
+      Handler: "index.handler"
+      Runtime: "python3.11"
+      Timeout: 30
+      Code:
+        ZipFile: |
+          import json
+          import logging
+          import secrets
+          import cfnresponse
+
+          LOGGER = logging.getLogger()
+          LOGGER.setLevel(logging.INFO)
+
+          def handler(event, context):
+              """Handle Lambda event from AWS CloudFormation"""
+              try:
+                  request_type = event["RequestType"]
+                  LOGGER.info(f"Received {request_type} request.")
+
+                  if request_type in ["Create", "Update"]:
+                      # Generate a secure external ID for create/update operations
+                      external_id = secrets.token_hex(32)
+
+                      # TODO: Future enhancement - register account with Method platform
+                      # api_key = event["ResourceProperties"]["APIKey"]
+                      # account_id = event["ResourceProperties"]["AccountId"]
+                      # partition = event["ResourceProperties"]["AWSPartition"]
+
+                  elif request_type == "Delete":
+                      # For delete operations, we don't need an external ID
+                      external_id = ""
+
+                      # TODO: Future enhancement - unregister account from Method platform
+
+                  else:
+                      LOGGER.error("Received unexpected request type.")
+                      cfResponse = {"Message": f"Received unexpected request type: {request_type}"}
+                      cfnresponse.send(
+                          event,
+                          context,
+                          "FAILED",
+                          responseData=cfResponse,
+                          reason=json.dumps(cfResponse),
+                      )
+                      return
+
+                  # Return success with external ID
+                  LOGGER.info("Success - External ID generated.")
+                  cfResponse = {
+                      "Message": f"Method AWS Integration {request_type} request was successful.",
+                      "ExternalId": external_id,
+                      "AccountId": event["ResourceProperties"]["AccountId"]
+                  }
+
+                  cfnresponse.send(
+                      event,
+                      context,
+                      "SUCCESS",
+                      responseData=cfResponse,
+                  )
+
+              except Exception as e:
+                  LOGGER.error(f"Failed - exception thrown during processing: {e}")
+                  cfResponse = {"Message": f"Exception during processing: {e}"}
+                  cfnresponse.send(
+                      event,
+                      context,
+                      "FAILED",
+                      responseData=cfResponse,
+                      reason=json.dumps(cfResponse),
+                  )
+
+Outputs:
+  ExternalId:
+    Description: Generated External ID for cross-account access
+    Value: !GetAtt MethodAWSAccountIntegration.ExternalId
+
+  AccountId:
+    Description: AWS Account ID
+    Value: !GetAtt MethodAWSAccountIntegration.AccountId
+
+  LambdaFunctionArn:
+    Description: ARN of the Method API call Lambda function
+    Value: !GetAtt MethodAPICallFunction.Arn

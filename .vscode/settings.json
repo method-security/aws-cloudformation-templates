@@ -1,0 +1,10 @@
+{
+  "yaml.schemas": {
+    "https://raw.githubusercontent.com/awslabs/goformation/master/schema/cloudformation.schema.json": [
+      "file:///Users/seanhacker/repos/method/aws-cloudformation-templates/method-stackset-template.yaml",
+      "file:///Users/seanhacker/repos/method/aws-cloudformation-templates/method-lambda-handler.yaml",
+      "file:///Users/seanhacker/repos/method/aws-cloudformation-templates/method-iam-role.yaml",
+      "file:///Users/seanhacker/repos/method/aws-cloudformation-templates/method-integration.yaml"
+    ]
+  }
+}

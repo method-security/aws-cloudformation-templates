@@ -1,0 +1,97 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: Configures the Method AWS Integration for security posture evaluation
+
+Parameters:
+  MethodApiKey:
+    Description: >-
+      API key for the Method platform (obtain from Method dashboard)
+    Type: String
+    NoEcho: true
+    Default: ""
+  IAMRoleName:
+    Description: Customize the name of IAM role for Method AWS integration
+    Type: String
+    Default: MethodIntegrationRole
+  MethodLambdaTemplateURL:
+    Description: S3 URL for the Method Lambda handler template (leave empty for local file reference)
+    Type: String
+    Default: ""
+  MethodRoleTemplateURL:
+    Description: S3 URL for the Method IAM role template (leave empty for local file reference)
+    Type: String
+    Default: ""
+
+Conditions:
+  UseS3Templates: !Not [!Equals [!Ref MethodLambdaTemplateURL, ""]]
+
+Resources:
+  # Lambda handler stack for external ID generation and Method API integration
+  MethodLambdaHandlerStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !If
+        - UseS3Templates
+        - !Ref MethodLambdaTemplateURL
+        - "./method-lambda-handler.yaml"
+      Parameters:
+        MethodApiKey: !Ref MethodApiKey
+
+  # IAM role stack for cross-account access
+  MethodIAMRoleStack:
+    Type: AWS::CloudFormation::Stack
+    Properties:
+      TemplateURL: !If
+        - UseS3Templates
+        - !Ref MethodRoleTemplateURL
+        - "./method-iam-role.yaml"
+      Parameters:
+        ExternalId: !GetAtt MethodLambdaHandlerStack.Outputs.ExternalId
+        IAMRoleName: !Ref IAMRoleName
+
+Outputs:
+  MethodIntegrationRoleArn:
+    Description: ARN of the Method Integration Role
+    Value: !GetAtt MethodIAMRoleStack.Outputs.RoleArn
+    Export:
+      Name: !Sub "${AWS::StackName}-MethodIntegrationRoleArn"
+
+  ExternalId:
+    Description: External ID for cross-account access
+    Value: !GetAtt MethodLambdaHandlerStack.Outputs.ExternalId
+    Export:
+      Name: !Sub "${AWS::StackName}-ExternalId"
+
+  AccountId:
+    Description: AWS Account ID
+    Value: !GetAtt MethodLambdaHandlerStack.Outputs.AccountId
+    Export:
+      Name: !Sub "${AWS::StackName}-AccountId"
+
+  RoleName:
+    Description: Name of the Method Integration Role
+    Value: !GetAtt MethodIAMRoleStack.Outputs.RoleName
+    Export:
+      Name: !Sub "${AWS::StackName}-RoleName"
+
+Metadata:
+  AWS::CloudFormation::Interface:
+    ParameterGroups:
+      - Label:
+          default: "Required"
+        Parameters:
+          - MethodApiKey
+      - Label:
+          default: "Advanced"
+        Parameters:
+          - IAMRoleName
+          - MethodLambdaTemplateURL
+          - MethodRoleTemplateURL
+    ParameterLabels:
+      MethodApiKey:
+        default: "Method API Key *"
+      IAMRoleName:
+        default: "IAM Role Name"
+      MethodLambdaTemplateURL:
+        default: "Method Lambda Template S3 URL (Optional)"
+      MethodRoleTemplateURL:
+        default: "Method Role Template S3 URL (Optional)"
