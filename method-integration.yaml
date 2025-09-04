@@ -27,7 +27,7 @@ Parameters:
   MethodRoleTemplateURL:
     Description: S3 URL for the Method IAM role template (leave empty for local file reference)
     Type: String
-    Default: ""
+
 
 Conditions:
   UseS3Templates: !Not [!Equals [!Ref MethodLambdaTemplateURL, ""]]
@@ -46,6 +46,8 @@ Resources:
         MethodDomain: !Ref MethodDomain
         ProviderName: !Ref ProviderName
         IAMRoleName: !Ref IAMRoleName
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
 
   # IAM role stack for cross-account access (created with external ID from Method)
   MethodIAMRoleStack:
@@ -59,6 +61,8 @@ Resources:
       Parameters:
         ExternalId: !GetAtt MethodLambdaHandlerStack.Outputs.ExternalId
         IAMRoleName: !Ref IAMRoleName
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
 
 Outputs:
   MethodIntegrationRoleArn:

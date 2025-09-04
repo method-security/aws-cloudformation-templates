@@ -39,10 +39,11 @@ Resources:
       Path: "/"
       ManagedPolicyArns:
         - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
 
   MethodAWSAccountIntegration:
     Type: "Custom::MethodAWSAccountIntegration"
-    UpdateReplacePolicy: Retain
     Properties:
       ServiceToken: !GetAtt MethodAPICallFunction.Arn
       APIKey: !Ref MethodApiKey
@@ -51,9 +52,13 @@ Resources:
       IAMRoleName: !Ref IAMRoleName
       AccountId: !Ref AWS::AccountId
       AWSPartition: !Ref AWS::Partition
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
 
   MethodAPICallFunction:
     Type: "AWS::Lambda::Function"
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
     Properties:
       Description: "A function to generate external ID for Method AWS integration."
       Role: !GetAtt MethodAPIHandlerLambdaExecutionRole.Arn

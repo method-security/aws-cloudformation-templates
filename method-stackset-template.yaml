@@ -35,6 +35,8 @@ Resources:
   # Lambda handler stack for external ID generation and Method API integration
   MethodLambdaHandlerStack:
     Type: AWS::CloudFormation::Stack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
     Properties:
       TemplateURL: !Ref MethodLambdaTemplateURL
       Parameters:
@@ -52,6 +54,8 @@ Resources:
   MethodIAMRoleStack:
     Type: AWS::CloudFormation::Stack
     DependsOn: MethodLambdaHandlerStack
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
     Properties:
       TemplateURL: !Ref MethodRoleTemplateURL
       Parameters:

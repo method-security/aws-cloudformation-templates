@@ -40,6 +40,8 @@ Resources:
           Value: "MethodSecurityIntegration"
         - Key: "CreatedBy"
           Value: "MethodCloudFormation"
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
 
 Outputs:
   RoleArn:
