@@ -7,17 +7,15 @@ Parameters:
       API key for the Method platform (obtain from Method dashboard)
     Type: String
     NoEcho: true
-    Default: ""
   MethodDomain:
     Description: >-
-      Domain for the Method platform (e.g., dev.method.delivery)
+      Domain for the Method platform (e.g., foo.method.delivery)
     Type: String
-    Default: ""
   ProviderName:
     Description: >-
       Name for the provider in Method platform (leave empty for default)
     Type: String
-    Default: ""
+    Default: Method AWS Integration
   IAMRoleName:
     Description: Customize the name of IAM role for Method AWS integration
     Type: String
@@ -75,30 +73,6 @@ Outputs:
     Export:
       Name: !Sub "${AWS::StackName}-ExternalId"
 
-  ProviderId:
-    Description: Provider ID assigned by Method platform
-    Value: !GetAtt MethodLambdaHandlerStack.Outputs.ProviderId
-    Export:
-      Name: !Sub "${AWS::StackName}-ProviderId"
-
-  ProviderName:
-    Description: Provider name registered with Method platform
-    Value: !GetAtt MethodLambdaHandlerStack.Outputs.ProviderName
-    Export:
-      Name: !Sub "${AWS::StackName}-ProviderName"
-
-  AccountId:
-    Description: AWS Account ID
-    Value: !GetAtt MethodLambdaHandlerStack.Outputs.AccountId
-    Export:
-      Name: !Sub "${AWS::StackName}-AccountId"
-
-  RoleName:
-    Description: Name of the Method Integration Role
-    Value: !GetAtt MethodIAMRoleStack.Outputs.RoleName
-    Export:
-      Name: !Sub "${AWS::StackName}-RoleName"
-
 Metadata:
   AWS::CloudFormation::Interface:
     ParameterGroups:
@@ -123,7 +97,7 @@ Metadata:
       MethodDomain:
         default: "Method Platform Domain *"
       ProviderName:
-        default: "Provider Name"
+        default: "Method Cloud Credentials Provider Name"
       IAMRoleName:
         default: "IAM Role Name"
       MethodLambdaTemplateURL:

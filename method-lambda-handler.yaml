@@ -6,10 +6,12 @@ Parameters:
     Description: API key for the Method platform
     Type: String
     NoEcho: true
+    Default: ""
 
   MethodDomain:
     Description: Domain for the Method platform (e.g., dev.method.delivery)
     Type: String
+    Default: ""
 
   ProviderName:
     Description: Name for the provider in Method platform
