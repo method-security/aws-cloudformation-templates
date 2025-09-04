@@ -5,7 +5,6 @@ Parameters:
   ExternalId:
     Description: External ID for cross-account role assumption
     Type: String
-    NoEcho: true
 
   IAMRoleName:
     Description: Name of the IAM role for Method AWS integration

@@ -6,7 +6,20 @@ Parameters:
     Description: API key for the Method platform
     Type: String
     NoEcho: true
-    Default: ""
+
+  MethodDomain:
+    Description: Domain for the Method platform (e.g., dev.method.delivery)
+    Type: String
+
+  ProviderName:
+    Description: Name for the provider in Method platform
+    Type: String
+    Default: "Method AWS Integration"
+
+  IAMRoleName:
+    Description: Name of the IAM role to register with Method
+    Type: String
+    Default: "MethodIntegrationRole"
 
 Resources:
   MethodAPIHandlerLambdaExecutionRole:
@@ -31,6 +44,9 @@ Resources:
     Properties:
       ServiceToken: !GetAtt MethodAPICallFunction.Arn
       APIKey: !Ref MethodApiKey
+      MethodDomain: !Ref MethodDomain
+      ProviderName: !Ref ProviderName
+      IAMRoleName: !Ref IAMRoleName
       AccountId: !Ref AWS::AccountId
       AWSPartition: !Ref AWS::Partition
 
@@ -46,11 +62,47 @@ Resources:
         ZipFile: |
           import json
           import logging
-          import secrets
+          import requests
           import cfnresponse
 
           LOGGER = logging.getLogger()
           LOGGER.setLevel(logging.INFO)
+
+          def register_provider_with_method(method_domain, auth_token, provider_name, role_arn):
+              """Register AWS provider with Method platform"""
+              url = f"https://{method_domain}/cloud-credentials/api/provider/register"
+
+              payload = {
+                  "metadata": {
+                      "name": provider_name
+                  },
+                  "provider": {
+                      "type": "aws",
+                      "aws": {
+                          "arn": role_arn
+                      }
+                  }
+              }
+
+              headers = {
+                  'Content-Type': 'application/json',
+                  'Authorization': f'Bearer {auth_token}'
+              }
+
+
+              try:
+                  response = requests.put(url, json=payload, headers=headers, timeout=30)
+                  response.raise_for_status()
+                  response_data = response.json()
+                  LOGGER.info(f"Method API response: {response_data}")
+                  return response_data
+              except requests.exceptions.HTTPError as e:
+                  error_body = e.response.text if e.response else "No error details"
+                  LOGGER.error(f"HTTP Error {e.response.status_code}: {error_body}")
+                  raise Exception(f"Method API call failed with HTTP {e.response.status_code}: {error_body}")
+              except Exception as e:
+                  LOGGER.error(f"Request failed: {str(e)}")
+                  raise
 
           def handler(event, context):
               """Handle Lambda event from AWS CloudFormation"""
@@ -58,20 +110,46 @@ Resources:
                   request_type = event["RequestType"]
                   LOGGER.info(f"Received {request_type} request.")
 
-                  if request_type in ["Create", "Update"]:
-                      # Generate a secure external ID for create/update operations
-                      external_id = secrets.token_hex(32)
+                  properties = event["ResourceProperties"]
+                  api_key = properties.get("APIKey", "")
+                  method_domain = properties.get("MethodDomain", "")
+                  provider_name = properties.get("ProviderName", "")
+                  iam_role_name = properties.get("IAMRoleName", "")
+                  account_id = properties.get("AccountId", "")
+                  aws_partition = properties.get("AWSPartition", "aws")
 
-                      # TODO: Future enhancement - register account with Method platform
-                      # api_key = event["ResourceProperties"]["APIKey"]
-                      # account_id = event["ResourceProperties"]["AccountId"]
-                      # partition = event["ResourceProperties"]["AWSPartition"]
+                  # Construct the role ARN from the role name
+                  role_arn = f"arn:{aws_partition}:iam::{account_id}:role/{iam_role_name}"
+
+                  if request_type == "Create":
+                      # Validate required parameters
+                      if not all([api_key, method_domain, iam_role_name]):
+                          raise Exception("Missing required parameters: APIKey, MethodDomain, and IAMRoleName are required")
+
+                      # Set default provider name if not provided
+                      if not provider_name:
+                          provider_name = f"Method AWS Integration Account {account_id}"
+
+                      # Register with Method platform
+                      LOGGER.info(f"Registering provider '{provider_name}' with Method platform")
+                      response_data = register_provider_with_method(method_domain, api_key, provider_name, role_arn)
+
+                      # Extract external ID from response
+                      external_id = response_data.get("registration", {}).get("aws", {}).get("externalId", "")
+                      provider_id = response_data.get("provider", {}).get("id", "")
+
+                      if not external_id:
+                          raise Exception("No external ID received from Method platform")
+
+                      LOGGER.info(f"Successfully registered with Method. Provider ID: {provider_id}, External ID: {external_id[:8]}...")
+
+                  elif request_type == "Update":
+                      # TODO: Implement update operation
+                      LOGGER.info("Update operation - provider remains registered in Method platform")
 
                   elif request_type == "Delete":
-                      # For delete operations, we don't need an external ID
-                      external_id = ""
-
-                      # TODO: Future enhancement - unregister account from Method platform
+                      # TODO: Implement delete operation
+                      LOGGER.info("Delete operation - provider remains registered in Method platform")
 
                   else:
                       LOGGER.error("Received unexpected request type.")
@@ -85,12 +163,14 @@ Resources:
                       )
                       return
 
-                  # Return success with external ID
-                  LOGGER.info("Success - External ID generated.")
+                  # Return success with external ID and other data
+                  LOGGER.info("Success - Method integration completed.")
                   cfResponse = {
                       "Message": f"Method AWS Integration {request_type} request was successful.",
                       "ExternalId": external_id,
-                      "AccountId": event["ResourceProperties"]["AccountId"]
+                      "AccountId": account_id,
+                      "ProviderId": provider_id if 'provider_id' in locals() else "",
+                      "ProviderName": provider_name
                   }
 
                   cfnresponse.send(
@@ -113,8 +193,16 @@ Resources:
 
 Outputs:
   ExternalId:
-    Description: Generated External ID for cross-account access
+    Description: External ID from Method platform for cross-account access
     Value: !GetAtt MethodAWSAccountIntegration.ExternalId
+
+  ProviderId:
+    Description: Provider ID assigned by Method platform
+    Value: !GetAtt MethodAWSAccountIntegration.ProviderId
+
+  ProviderName:
+    Description: Provider name registered with Method platform
+    Value: !GetAtt MethodAWSAccountIntegration.ProviderName
 
   AccountId:
     Description: AWS Account ID

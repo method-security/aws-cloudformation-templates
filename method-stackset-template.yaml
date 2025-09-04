@@ -8,6 +8,16 @@ Parameters:
     Type: String
     NoEcho: true
     Default: ""
+  MethodDomain:
+    Description: >-
+      Domain for the Method platform (e.g., dev.method.delivery)
+    Type: String
+    Default: ""
+  ProviderName:
+    Description: >-
+      Name for the provider in Method platform (leave empty for default)
+    Type: String
+    Default: ""
   IAMRoleName:
     Description: Customize the name of IAM role for Method AWS integration
     Type: String
@@ -29,15 +39,19 @@ Resources:
       TemplateURL: !Ref MethodLambdaTemplateURL
       Parameters:
         MethodApiKey: !Ref MethodApiKey
+        MethodDomain: !Ref MethodDomain
+        ProviderName: !Ref ProviderName
+        IAMRoleName: !Ref IAMRoleName
       Tags:
         - Key: "Purpose"
           Value: "MethodSecurityIntegration"
         - Key: "DeploymentType"
           Value: "StackSet"
 
-  # IAM role stack for cross-account access
+  # IAM role stack for cross-account access (created with external ID from Method)
   MethodIAMRoleStack:
     Type: AWS::CloudFormation::Stack
+    DependsOn: MethodLambdaHandlerStack
     Properties:
       TemplateURL: !Ref MethodRoleTemplateURL
       Parameters:
@@ -55,8 +69,16 @@ Outputs:
     Value: !GetAtt MethodIAMRoleStack.Outputs.RoleArn
 
   ExternalId:
-    Description: External ID for cross-account access
+    Description: External ID for cross-account access from Method platform
     Value: !GetAtt MethodLambdaHandlerStack.Outputs.ExternalId
+
+  ProviderId:
+    Description: Provider ID assigned by Method platform
+    Value: !GetAtt MethodLambdaHandlerStack.Outputs.ProviderId
+
+  ProviderName:
+    Description: Provider name registered with Method platform
+    Value: !GetAtt MethodLambdaHandlerStack.Outputs.ProviderName
 
   AccountId:
     Description: AWS Account ID
@@ -73,8 +95,13 @@ Metadata:
           default: "Required"
         Parameters:
           - MethodApiKey
+          - MethodDomain
           - MethodLambdaTemplateURL
           - MethodRoleTemplateURL
+      - Label:
+          default: "Optional"
+        Parameters:
+          - ProviderName
       - Label:
           default: "Advanced"
         Parameters:
@@ -82,6 +109,10 @@ Metadata:
     ParameterLabels:
       MethodApiKey:
         default: "Method API Key *"
+      MethodDomain:
+        default: "Method Platform Domain *"
+      ProviderName:
+        default: "Provider Name"
       MethodLambdaTemplateURL:
         default: "Method Lambda Template S3 URL *"
       MethodRoleTemplateURL:
