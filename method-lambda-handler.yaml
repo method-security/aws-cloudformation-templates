@@ -158,6 +158,11 @@ Resources:
 
           def handler(event, context):
               """Handle Lambda event from AWS CloudFormation"""
+              external_id = ""
+              provider_id = ""
+              provider_name = ""
+              account_id = ""
+
               try:
                   request_type = event["RequestType"]
                   LOGGER.info(f"Received {request_type} request.")
@@ -200,13 +205,36 @@ Resources:
 
                       LOGGER.info(f"Successfully registered with Method. Provider ID: {provider_id}, External ID: {external_id[:8]}...")
 
+                      # Return success with external ID and other data
+                      cfResponse = {
+                          "Message": f"Method AWS Integration {request_type} request was successful.",
+                          "ExternalId": external_id,
+                          "AccountId": account_id,
+                          "ProviderId": provider_id,
+                          "ProviderName": provider_name
+                      }
+
                   elif request_type == "Update":
-                      # TODO: Implement update operation
+                      # For updates, just return success - provider remains registered
                       LOGGER.info("Update operation - provider remains registered in Method platform")
+                      cfResponse = {
+                          "Message": "Method AWS Integration Update request was successful.",
+                          "ExternalId": "",
+                          "AccountId": account_id,
+                          "ProviderId": "",
+                          "ProviderName": provider_name
+                      }
 
                   elif request_type == "Delete":
-                      # TODO: Implement delete operation
+                      # For deletes, just return success - provider remains registered
                       LOGGER.info("Delete operation - provider remains registered in Method platform")
+                      cfResponse = {
+                          "Message": "Method AWS Integration Delete request was successful.",
+                          "ExternalId": "",
+                          "AccountId": account_id,
+                          "ProviderId": "",
+                          "ProviderName": provider_name
+                      }
 
                   else:
                       LOGGER.error("Received unexpected request type.")
@@ -220,16 +248,8 @@ Resources:
                       )
                       return
 
-                  # Return success with external ID and other data
-                  LOGGER.info("Success - Method integration completed.")
-                  cfResponse = {
-                      "Message": f"Method AWS Integration {request_type} request was successful.",
-                      "ExternalId": external_id,
-                      "AccountId": account_id,
-                      "ProviderId": provider_id if 'provider_id' in locals() else "",
-                      "ProviderName": provider_name
-                  }
-
+                  # Return success
+                  LOGGER.info(f"Success - Method integration {request_type} completed.")
                   cfnresponse.send(
                       event,
                       context,
