@@ -85,22 +85,23 @@ Resources:
           LOGGER.setLevel(logging.INFO)
 
           def get_oauth_token(method_domain, client_id, client_secret):
-              """Get OAuth2 access token using client credentials"""
+              """Get OAuth2 access token using client credentials (form-encoded)."""
               url = f"https://{method_domain}/method-api-gateway/api/auth/getToken"
 
-              payload = {
-                  "client_id": client_id,
-                  "client_secret": client_secret,
-                  "grant_type": "client_credentials"
+              form = {
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "grant_type": "client_credentials",
               }
 
-              data = json.dumps(payload).encode('utf-8')
+              data = urllib.parse.urlencode(form).encode("utf-8")  # <-- form-encode
               headers = {
-                  'Content-Type': 'application/json'
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
               }
 
               try:
-                  req = urllib.request.Request(url, data=data, headers=headers, method='POST')
+                  req = urllib.request.Request(url, data=data, headers=headers, method="POST")
                   with urllib.request.urlopen(req, timeout=30) as response:
                       response_body = response.read().decode('utf-8')
                       response_data = json.loads(response_body)
