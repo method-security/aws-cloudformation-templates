@@ -31,11 +31,11 @@ Parameters:
   MethodLambdaTemplateURL:
     Description: S3 URL for the Method Lambda handler template
     Type: String
-    Default: "https://your-s3-bucket.s3.amazonaws.com/method-lambda-handler.yaml"
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-lambda-handler.yaml"
   MethodRoleTemplateURL:
     Description: S3 URL for the Method IAM role template
     Type: String
-    Default: "https://your-s3-bucket.s3.amazonaws.com/method-iam-role.yaml"
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-iam-role.yaml"
 
 Resources:
   # Lambda handler stack for external ID generation and Method API integration

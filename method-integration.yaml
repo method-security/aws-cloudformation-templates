@@ -26,12 +26,13 @@ Parameters:
     Type: String
     Default: MethodIntegrationRole
   MethodLambdaTemplateURL:
-    Description: S3 URL for the Method Lambda handler template (leave empty for local file reference)
+    Description: S3 URL for the Method Lambda handler template
     Type: String
-    Default: ""
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-lambda-handler.yaml"
   MethodRoleTemplateURL:
-    Description: S3 URL for the Method IAM role template (leave empty for local file reference)
+    Description: S3 URL for the Method IAM role template
     Type: String
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-iam-role.yaml
 
 
 Conditions:
