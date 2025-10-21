@@ -296,8 +296,10 @@ Resources:
                       }
 
                   elif request_type == "Update":
-                      # For updates, just return success - provider remains registered
-                      LOGGER.info("Update operation - provider remains registered in Method platform")
+                      # For updates, update the provider in Method platform
+                      LOGGER.info("Update operation - updating provider in Method platform")
+                      # Get OAuth2 access token
+                      access_token = get_oauth_token(method_domain, client_id, client_secret)
                       update_provider_in_method(method_domain, access_token, provider_name, role_arn)
                       cfResponse = {
                           "Message": "Method AWS Integration Update request was successful.",
@@ -308,8 +310,10 @@ Resources:
                       }
 
                   elif request_type == "Delete":
-                      # For deletes, just return success - provider remains registered
-                      LOGGER.info("Delete operation - deleting provider in Method platform")
+                      # For deletes, delete the provider from Method platform
+                      LOGGER.info("Delete operation - deleting provider from Method platform")
+                      # Get OAuth2 access token
+                      access_token = get_oauth_token(method_domain, client_id, client_secret)
                       delete_provider_from_method(method_domain, access_token, role_arn)
 
                       cfResponse = {
