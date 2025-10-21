@@ -174,6 +174,69 @@ Resources:
                   LOGGER.error(f"Request failed: {str(e)}")
                   raise
 
+          def delete_provider_from_method(method_domain, auth_token, role_arn):
+              """Register AWS provider with Method platform"""
+              url = f"https://{method_domain}/cloud-credentials/api/provider/delete"
+
+              payload = {
+                  "type": "aws",
+                  "aws": {
+                      "arn": role_arn
+                  }
+              }
+              data = json.dumps(payload).encode('utf-8')
+              headers = {
+                  'Content-Type': 'application/json',
+                  'Authorization': f'Bearer {auth_token}'
+              }
+
+              try:
+                  req = urllib.request.Request(url, data=data, headers=headers, method='DELETE')
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      response_body = response.read().decode('utf-8')
+                      response_data = json.loads(response_body)
+                      LOGGER.info(f"Method API response: {response_data}")
+                      return response_data
+              except urllib.error.HTTPError as e:
+                  error_body = e.read().decode('utf-8') if e.fp else "No error details"
+                  LOGGER.error(f"HTTP Error {e.code}: {error_body}")
+                  raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
+              except Exception as e:
+                  LOGGER.error(f"Request failed: {str(e)}")
+                  raise
+
+          def update_provider_in_method(method_domain, auth_token, provider_name, role_arn):
+              """Register AWS provider with Method platform"""
+              url = f"https://{method_domain}/cloud-credentials/api/provider/update"
+
+              payload = {
+                  "type": "aws",
+                  "aws": {
+                      "arn": role_arn
+                  }
+              }
+              data = json.dumps(payload).encode('utf-8')
+              headers = {
+                  'Content-Type': 'application/json',
+                  'Authorization': f'Bearer {auth_token}'
+              }
+
+              try:
+                  req = urllib.request.Request(url, data=data, headers=headers, method='DELETE')
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      response_body = response.read().decode('utf-8')
+                      response_data = json.loads(response_body)
+                      LOGGER.info(f"Method API response: {response_data}")
+                      return response_data
+              except urllib.error.HTTPError as e:
+                  error_body = e.read().decode('utf-8') if e.fp else "No error details"
+                  LOGGER.error(f"HTTP Error {e.code}: {error_body}")
+                  raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
+              except Exception as e:
+                  LOGGER.error(f"Request failed: {str(e)}")
+                  raise
+
+
           def handler(event, context):
               """Handle Lambda event from AWS CloudFormation"""
               external_id = ""
@@ -235,6 +298,7 @@ Resources:
                   elif request_type == "Update":
                       # For updates, just return success - provider remains registered
                       LOGGER.info("Update operation - provider remains registered in Method platform")
+                      update_provider_in_method(method_domain, access_token, provider_name, role_arn)
                       cfResponse = {
                           "Message": "Method AWS Integration Update request was successful.",
                           "ExternalId": "",
@@ -245,7 +309,9 @@ Resources:
 
                   elif request_type == "Delete":
                       # For deletes, just return success - provider remains registered
-                      LOGGER.info("Delete operation - provider remains registered in Method platform")
+                      LOGGER.info("Delete operation - deleting provider in Method platform")
+                      delete_provider_from_method(method_domain, access_token, role_arn)
+
                       cfResponse = {
                           "Message": "Method AWS Integration Delete request was successful.",
                           "ExternalId": "",
