@@ -2,8 +2,14 @@ AWSTemplateFormatVersion: 2010-09-09
 Description: Method AWS Integration Lambda Handler - Shared component for external ID generation
 
 Parameters:
-  MethodApiKey:
-    Description: API key for the Method platform
+  MethodClientId:
+    Description: OAuth2 Client ID for the Method platform
+    Type: String
+    NoEcho: true
+    Default: ""
+
+  MethodClientSecret:
+    Description: OAuth2 Client Secret for the Method platform
     Type: String
     NoEcho: true
     Default: ""
@@ -46,7 +52,8 @@ Resources:
     Type: "Custom::MethodAWSAccountIntegration"
     Properties:
       ServiceToken: !GetAtt MethodAPICallFunction.Arn
-      APIKey: !Ref MethodApiKey
+      ClientId: !Ref MethodClientId
+      ClientSecret: !Ref MethodClientSecret
       MethodDomain: !Ref MethodDomain
       ProviderName: !Ref ProviderName
       IAMRoleName: !Ref IAMRoleName
@@ -69,11 +76,49 @@ Resources:
         ZipFile: |
           import json
           import logging
-          import requests
+          import urllib.request
+          import urllib.error
+          import urllib.parse
           import cfnresponse
 
           LOGGER = logging.getLogger()
           LOGGER.setLevel(logging.INFO)
+
+          def get_oauth_token(method_domain, client_id, client_secret):
+              """Get OAuth2 access token using client credentials (form-encoded)."""
+              url = f"https://{method_domain}/method-api-gateway/api/auth/getToken"
+
+              form = {
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "grant_type": "client_credentials",
+              }
+
+              data = urllib.parse.urlencode(form).encode("utf-8")  # <-- form-encode
+              headers = {
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Accept": "application/json",
+              }
+
+              try:
+                  req = urllib.request.Request(url, data=data, headers=headers, method="POST")
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      response_body = response.read().decode('utf-8')
+                      response_data = json.loads(response_body)
+                      access_token = response_data.get("access_token", "")
+
+                      if not access_token:
+                          raise Exception("No access token received from OAuth2 endpoint")
+
+                      LOGGER.info("Successfully obtained OAuth2 access token")
+                      return access_token
+              except urllib.error.HTTPError as e:
+                  error_body = e.read().decode('utf-8') if e.fp else "No error details"
+                  LOGGER.error(f"OAuth2 HTTP Error {e.code}: {error_body}")
+                  raise Exception(f"OAuth2 token request failed with HTTP {e.code}: {error_body}")
+              except Exception as e:
+                  LOGGER.error(f"OAuth2 request failed: {str(e)}")
+                  raise
 
           def register_provider_with_method(method_domain, auth_token, provider_name, role_arn):
               """Register AWS provider with Method platform"""
@@ -91,34 +136,41 @@ Resources:
                   }
               }
 
+              data = json.dumps(payload).encode('utf-8')
               headers = {
                   'Content-Type': 'application/json',
                   'Authorization': f'Bearer {auth_token}'
               }
 
-
               try:
-                  response = requests.put(url, json=payload, headers=headers, timeout=30)
-                  response.raise_for_status()
-                  response_data = response.json()
-                  LOGGER.info(f"Method API response: {response_data}")
-                  return response_data
-              except requests.exceptions.HTTPError as e:
-                  error_body = e.response.text if e.response else "No error details"
-                  LOGGER.error(f"HTTP Error {e.response.status_code}: {error_body}")
-                  raise Exception(f"Method API call failed with HTTP {e.response.status_code}: {error_body}")
+                  req = urllib.request.Request(url, data=data, headers=headers, method='PUT')
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      response_body = response.read().decode('utf-8')
+                      response_data = json.loads(response_body)
+                      LOGGER.info(f"Method API response: {response_data}")
+                      return response_data
+              except urllib.error.HTTPError as e:
+                  error_body = e.read().decode('utf-8') if e.fp else "No error details"
+                  LOGGER.error(f"HTTP Error {e.code}: {error_body}")
+                  raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
               except Exception as e:
                   LOGGER.error(f"Request failed: {str(e)}")
                   raise
 
           def handler(event, context):
               """Handle Lambda event from AWS CloudFormation"""
+              external_id = ""
+              provider_id = ""
+              provider_name = ""
+              account_id = ""
+
               try:
                   request_type = event["RequestType"]
                   LOGGER.info(f"Received {request_type} request.")
 
                   properties = event["ResourceProperties"]
-                  api_key = properties.get("APIKey", "")
+                  client_id = properties.get("ClientId", "")
+                  client_secret = properties.get("ClientSecret", "")
                   method_domain = properties.get("MethodDomain", "")
                   provider_name = properties.get("ProviderName", "")
                   iam_role_name = properties.get("IAMRoleName", "")
@@ -130,16 +182,20 @@ Resources:
 
                   if request_type == "Create":
                       # Validate required parameters
-                      if not all([api_key, method_domain, iam_role_name]):
-                          raise Exception("Missing required parameters: APIKey, MethodDomain, and IAMRoleName are required")
+                      if not all([client_id, client_secret, method_domain, iam_role_name]):
+                          raise Exception("Missing required parameters: ClientId, ClientSecret, MethodDomain, and IAMRoleName are required")
 
                       # Set default provider name if not provided
                       if not provider_name:
                           provider_name = f"Method AWS Integration Account {account_id}"
 
-                      # Register with Method platform
+                      # Get OAuth2 access token
+                      LOGGER.info("Obtaining OAuth2 access token")
+                      access_token = get_oauth_token(method_domain, client_id, client_secret)
+
+                      # Register with Method platform using the access token
                       LOGGER.info(f"Registering provider '{provider_name}' with Method platform")
-                      response_data = register_provider_with_method(method_domain, api_key, provider_name, role_arn)
+                      response_data = register_provider_with_method(method_domain, access_token, provider_name, role_arn)
 
                       # Extract external ID from response
                       external_id = response_data.get("registration", {}).get("aws", {}).get("externalId", "")
@@ -150,13 +206,36 @@ Resources:
 
                       LOGGER.info(f"Successfully registered with Method. Provider ID: {provider_id}, External ID: {external_id[:8]}...")
 
+                      # Return success with external ID and other data
+                      cfResponse = {
+                          "Message": f"Method AWS Integration {request_type} request was successful.",
+                          "ExternalId": external_id,
+                          "AccountId": account_id,
+                          "ProviderId": provider_id,
+                          "ProviderName": provider_name
+                      }
+
                   elif request_type == "Update":
-                      # TODO: Implement update operation
+                      # For updates, just return success - provider remains registered
                       LOGGER.info("Update operation - provider remains registered in Method platform")
+                      cfResponse = {
+                          "Message": "Method AWS Integration Update request was successful.",
+                          "ExternalId": "",
+                          "AccountId": account_id,
+                          "ProviderId": "",
+                          "ProviderName": provider_name
+                      }
 
                   elif request_type == "Delete":
-                      # TODO: Implement delete operation
+                      # For deletes, just return success - provider remains registered
                       LOGGER.info("Delete operation - provider remains registered in Method platform")
+                      cfResponse = {
+                          "Message": "Method AWS Integration Delete request was successful.",
+                          "ExternalId": "",
+                          "AccountId": account_id,
+                          "ProviderId": "",
+                          "ProviderName": provider_name
+                      }
 
                   else:
                       LOGGER.error("Received unexpected request type.")
@@ -170,16 +249,8 @@ Resources:
                       )
                       return
 
-                  # Return success with external ID and other data
-                  LOGGER.info("Success - Method integration completed.")
-                  cfResponse = {
-                      "Message": f"Method AWS Integration {request_type} request was successful.",
-                      "ExternalId": external_id,
-                      "AccountId": account_id,
-                      "ProviderId": provider_id if 'provider_id' in locals() else "",
-                      "ProviderName": provider_name
-                  }
-
+                  # Return success
+                  LOGGER.info(f"Success - Method integration {request_type} completed.")
                   cfnresponse.send(
                       event,
                       context,

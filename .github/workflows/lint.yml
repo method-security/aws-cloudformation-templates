@@ -1,7 +1,7 @@
 name: CloudFormation Lint
 
 on:
-  workflow_dispatch:
+  workflow_call:
 
 jobs:
   cfn-lint:

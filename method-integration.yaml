@@ -2,9 +2,14 @@ AWSTemplateFormatVersion: 2010-09-09
 Description: Configures the Method AWS Integration for security posture evaluation
 
 Parameters:
-  MethodApiKey:
+  MethodClientId:
     Description: >-
-      API key for the Method platform (obtain from Method dashboard)
+      OAuth2 Client ID for the Method platform (obtain from Method dashboard)
+    Type: String
+    NoEcho: true
+  MethodClientSecret:
+    Description: >-
+      OAuth2 Client Secret for the Method platform (obtain from Method dashboard)
     Type: String
     NoEcho: true
   MethodDomain:
@@ -21,12 +26,13 @@ Parameters:
     Type: String
     Default: MethodIntegrationRole
   MethodLambdaTemplateURL:
-    Description: S3 URL for the Method Lambda handler template (leave empty for local file reference)
+    Description: S3 URL for the Method Lambda handler template
     Type: String
-    Default: ""
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-lambda-handler.yaml"
   MethodRoleTemplateURL:
-    Description: S3 URL for the Method IAM role template (leave empty for local file reference)
+    Description: S3 URL for the Method IAM role template
     Type: String
+    Default: "https://method-cloudformation-templates.s3.us-east-1.amazonaws.com/aws/0.0.0/method-iam-role.yaml
 
 
 Conditions:
@@ -42,7 +48,8 @@ Resources:
         - !Ref MethodLambdaTemplateURL
         - "./method-lambda-handler.yaml"
       Parameters:
-        MethodApiKey: !Ref MethodApiKey
+        MethodClientId: !Ref MethodClientId
+        MethodClientSecret: !Ref MethodClientSecret
         MethodDomain: !Ref MethodDomain
         ProviderName: !Ref ProviderName
         IAMRoleName: !Ref IAMRoleName
@@ -83,7 +90,8 @@ Metadata:
       - Label:
           default: "Required"
         Parameters:
-          - MethodApiKey
+          - MethodClientId
+          - MethodClientSecret
           - MethodDomain
       - Label:
           default: "Optional"
@@ -96,8 +104,10 @@ Metadata:
           - MethodLambdaTemplateURL
           - MethodRoleTemplateURL
     ParameterLabels:
-      MethodApiKey:
-        default: "Method API Key *"
+      MethodClientId:
+        default: "Method OAuth2 Client ID *"
+      MethodClientSecret:
+        default: "Method OAuth2 Client Secret *"
       MethodDomain:
         default: "Method Platform Domain *"
       ProviderName:
