@@ -2,9 +2,15 @@ AWSTemplateFormatVersion: 2010-09-09
 Description: Method AWS Integration StackSet Template - Deploy to multiple accounts in an organization
 
 Parameters:
-  MethodApiKey:
+  MethodClientId:
     Description: >-
-      API key for the Method platform (obtain from Method dashboard)
+      OAuth2 Client ID for the Method platform (obtain from Method dashboard)
+    Type: String
+    NoEcho: true
+    Default: ""
+  MethodClientSecret:
+    Description: >-
+      OAuth2 Client Secret for the Method platform (obtain from Method dashboard)
     Type: String
     NoEcho: true
     Default: ""
@@ -40,7 +46,8 @@ Resources:
     Properties:
       TemplateURL: !Ref MethodLambdaTemplateURL
       Parameters:
-        MethodApiKey: !Ref MethodApiKey
+        MethodClientId: !Ref MethodClientId
+        MethodClientSecret: !Ref MethodClientSecret
         MethodDomain: !Ref MethodDomain
         ProviderName: !Ref ProviderName
         IAMRoleName: !Ref IAMRoleName
@@ -98,7 +105,8 @@ Metadata:
       - Label:
           default: "Required"
         Parameters:
-          - MethodApiKey
+          - MethodClientId
+          - MethodClientSecret
           - MethodDomain
           - MethodLambdaTemplateURL
           - MethodRoleTemplateURL
@@ -111,8 +119,10 @@ Metadata:
         Parameters:
           - IAMRoleName
     ParameterLabels:
-      MethodApiKey:
-        default: "Method API Key *"
+      MethodClientId:
+        default: "Method OAuth2 Client ID *"
+      MethodClientSecret:
+        default: "Method OAuth2 Client Secret *"
       MethodDomain:
         default: "Method Platform Domain *"
       ProviderName:
