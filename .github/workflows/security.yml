@@ -20,7 +20,8 @@ jobs:
           soft_fail: false
           # Skip checks that are expected for this integration:
           # - CKV_AWS_111: IAM policy wildcards (SecurityAudit is AWS-managed)
+          # - CKV_AWS_117: Lambda VPC config (needs internet access to call Method API)
           # - CKV_AWS_173: Lambda env vars encryption (no sensitive env vars used)
           # - CKV_AWS_115: Lambda function DLQ (not needed for one-time setup function)
           # - CKV_AWS_116: Lambda DLQ (duplicate check)
-          skip_check: CKV_AWS_111,CKV_AWS_173,CKV_AWS_115,CKV_AWS_116
+          skip_check: CKV_AWS_111,CKV_AWS_117,CKV_AWS_173,CKV_AWS_115,CKV_AWS_116

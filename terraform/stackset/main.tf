@@ -6,12 +6,12 @@ resource "aws_cloudformation_stack_set" "method_integration" {
   template_body = file("${path.module}/../../cloudformation/method-stackset-template.yaml")
 
   parameters = {
-    MethodClientId       = var.method_client_id
-    MethodClientSecret   = var.method_client_secret
-    MethodDomain         = var.method_domain
-    ProviderName         = var.provider_name
-    IAMRoleName          = var.iam_role_name
-    MethodAWSAccountId   = var.method_aws_account_id
+    MethodClientId     = var.method_client_id
+    MethodClientSecret = var.method_client_secret
+    MethodDomain       = var.method_domain
+    ProviderName       = var.provider_name
+    IAMRoleName        = var.iam_role_name
+    MethodAWSAccountId = var.method_aws_account_id
   }
 
   capabilities = ["CAPABILITY_NAMED_IAM"]
@@ -31,9 +31,9 @@ resource "aws_cloudformation_stack_set" "method_integration" {
   dynamic "operation_preferences" {
     for_each = var.configure_operation_preferences ? [1] : []
     content {
-      failure_tolerance_count      = var.failure_tolerance_count
-      max_concurrent_count         = var.max_concurrent_count
-      region_concurrency_type      = var.region_concurrency_type
+      failure_tolerance_count = var.failure_tolerance_count
+      max_concurrent_count    = var.max_concurrent_count
+      region_concurrency_type = var.region_concurrency_type
     }
   }
 
