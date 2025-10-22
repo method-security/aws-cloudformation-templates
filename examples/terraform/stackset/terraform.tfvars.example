@@ -1,0 +1,71 @@
+# Example Terraform variables for Method AWS Integration - StackSet
+# Copy this file to terraform.tfvars and fill in your values
+# IMPORTANT: Add terraform.tfvars to .gitignore
+
+# AWS Configuration
+aws_region = "us-east-1"
+
+# Method Platform Credentials (REQUIRED)
+method_client_id     = "your-client-id-here"
+method_client_secret = "your-client-secret-here"
+method_domain        = "your-domain.method.delivery"
+
+# StackSet Configuration
+stack_set_name   = "method-integration-stackset"
+permission_model = "SERVICE_MANAGED"
+
+# ============================================================================
+# SERVICE_MANAGED Configuration (AWS Organizations)
+# ============================================================================
+
+# Deploy to specific Organizational Units
+organizational_unit_ids = [
+  "ou-xxxx-xxxxxxxx",
+  "ou-yyyy-yyyyyyyy",
+]
+
+# OR: Deploy to entire organization
+# deploy_to_organization = true
+
+# Auto-deploy to new accounts
+auto_deployment_enabled = true
+
+# Retain stacks when accounts are removed from organization
+retain_stacks_on_account_removal = false
+
+# ============================================================================
+# SELF_MANAGED Configuration (Specific Accounts)
+# ============================================================================
+
+# Uncomment if using SELF_MANAGED mode
+# permission_model = "SELF_MANAGED"
+# target_accounts = [
+#   "123456789012",
+#   "234567890123",
+#   "345678901234",
+# ]
+
+# ============================================================================
+# Deployment Configuration
+# ============================================================================
+
+# Regions to deploy to
+target_regions = ["us-east-1"]
+
+# Operation preferences
+failure_tolerance_count = 1   # Acceptable failures before stopping
+max_concurrent_count    = 5   # Concurrent deployments
+region_concurrency_type = "SEQUENTIAL"  # or "PARALLEL"
+
+# ============================================================================
+# Customization (OPTIONAL)
+# ============================================================================
+
+# Leave empty to auto-generate per-account names
+provider_name = ""
+
+# IAM role name
+iam_role_name = "MethodIntegrationRole"
+
+# Environment for tagging
+environment = "production"

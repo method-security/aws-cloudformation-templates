@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "MethodClientId",
+    "ParameterValue": "your-client-id-here"
+  },
+  {
+    "ParameterKey": "MethodClientSecret",
+    "ParameterValue": "your-client-secret-here"
+  },
+  {
+    "ParameterKey": "MethodDomain",
+    "ParameterValue": "your-domain.method.delivery"
+  },
+  {
+    "ParameterKey": "ProviderName",
+    "ParameterValue": ""
+  },
+  {
+    "ParameterKey": "IAMRoleName",
+    "ParameterValue": "MethodIntegrationRole"
+  }
+]

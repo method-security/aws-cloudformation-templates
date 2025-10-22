@@ -1,0 +1,20 @@
+# Example Terraform variables file for Method AWS Integration - Single Account
+# Copy this file to terraform.tfvars and fill in your values
+# IMPORTANT: Add terraform.tfvars to .gitignore to prevent committing credentials
+
+# Required: Method Platform Credentials
+method_client_id     = "your-client-id-here"
+method_client_secret = "your-client-secret-here"
+method_domain        = "your-domain.method.delivery"
+
+# Optional: Customize the integration
+# stack_name      = "method-integration"
+# provider_name   = "Method AWS Integration"
+# iam_role_name   = "MethodIntegrationRole"
+
+# Optional: Tags
+# tags = {
+#   Environment = "production"
+#   ManagedBy   = "terraform"
+#   Owner       = "security-team"
+# }
