@@ -162,7 +162,7 @@ Resources:
                   raise
 
           def delete_provider_from_method(method_domain, auth_token, role_arn):
-              """Register AWS provider with Method platform"""
+              """Delete AWS provider from Method platform. This is best effort and will not fail the stack set operation."""
               url = f"https://{method_domain}/cloud-credentials/api/provider/delete"
 
               payload = {
@@ -178,6 +178,7 @@ Resources:
               }
 
               try:
+                  LOGGER.info(f"Deleting provider from Method platform: {url} with payload: {payload}")
                   req = urllib.request.Request(url, data=data, headers=headers, method='DELETE')
                   with urllib.request.urlopen(req, timeout=30) as response:
                       response_body = response.read().decode('utf-8')
@@ -187,13 +188,13 @@ Resources:
               except urllib.error.HTTPError as e:
                   error_body = e.read().decode('utf-8') if e.fp else "No error details"
                   LOGGER.error(f"HTTP Error {e.code}: {error_body}")
-                  raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
+                  return
               except Exception as e:
                   LOGGER.error(f"Request failed: {str(e)}")
-                  raise
+                  return
 
           def update_provider_in_method(method_domain, auth_token, provider_name, role_arn):
-              """Register AWS provider with Method platform"""
+              """Update AWS provider in Method platform. This is best effort and will not fail the stack set operation."""
               url = f"https://{method_domain}/cloud-credentials/api/provider/update"
 
               payload = {
@@ -209,7 +210,8 @@ Resources:
               }
 
               try:
-                  req = urllib.request.Request(url, data=data, headers=headers, method='DELETE')
+                  LOGGER.info(f"Updating provider in Method platform: {url} with payload: {payload}")
+                  req = urllib.request.Request(url, data=data, headers=headers, method='POST')
                   with urllib.request.urlopen(req, timeout=30) as response:
                       response_body = response.read().decode('utf-8')
                       response_data = json.loads(response_body)
@@ -218,10 +220,10 @@ Resources:
               except urllib.error.HTTPError as e:
                   error_body = e.read().decode('utf-8') if e.fp else "No error details"
                   LOGGER.error(f"HTTP Error {e.code}: {error_body}")
-                  raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
+                  return
               except Exception as e:
                   LOGGER.error(f"Request failed: {str(e)}")
-                  raise
+                  return
 
 
           def handler(event, context):
@@ -342,6 +344,7 @@ Resources:
                       responseData=cfResponse,
                       reason=json.dumps(cfResponse),
                   )
+
 
   # IAM role for cross-account access from Method platform
   MethodIntegrationRole:
