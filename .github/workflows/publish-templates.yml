@@ -1,0 +1,59 @@
+name: 📦 Publish CloudFormation Templates to S3
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    name: Publish Templates to S3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Extract version from tag
+        id: version
+        run: |
+          # Extract version from tag (e.g., v1.0.0 -> 1.0.0)
+          VERSION=${GITHUB_REF}
+          echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "📌 Publishing version: ${VERSION}"
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.S3_UPLOAD_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Upload CloudFormation templates to S3
+        env:
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          echo "📤 Uploading CloudFormation templates to S3"
+
+          # Upload each CloudFormation template with versioned filenames
+          for template in cloudformation/*.yaml; do
+            FILENAME=$(basename "$template")
+            BASENAME="${FILENAME%.yaml}"
+
+            # Upload versioned file (e.g., aws/1.0.0/method-integration.yaml)
+            echo "  → Uploading ${FILENAME} as aws/${VERSION}/${BASENAME}.yaml"
+            aws s3 cp "$template" "s3://${S3_BUCKET}/aws/${VERSION}/${BASENAME}.yaml"
+
+            # Upload latest version (e.g., aws/latest/method-integration.yaml)
+            echo "  → Uploading ${FILENAME} as aws/latest/${BASENAME}.yaml"
+            aws s3 cp "$template" "s3://${S3_BUCKET}/aws/latest/${BASENAME}.yaml" \
+              --metadata "version=${VERSION},git-ref=${GITHUB_REF},git-sha=${GITHUB_SHA}"
+          done
+
+          echo "✅ All templates uploaded successfully"
