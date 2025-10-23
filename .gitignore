@@ -12,8 +12,6 @@ CLAUDE.md
 __pycache__
 
 # Terraform
-terraform/.terraform
-terraform/.terraform.lock.hcl
-terraform/*.tfstate
-terraform/*.tfstate.*
-terraform/terraform.tfvars
+terraform.tfstate*
+terraform.tfvars
+.terraform*

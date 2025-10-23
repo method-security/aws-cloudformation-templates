@@ -24,13 +24,15 @@ module "method_integration_stackset" {
   method_domain        = var.method_domain
 
   # Deployment Configuration
-  stack_set_name   = var.stack_set_name
-  permission_model = var.permission_model
+  stack_set_name        = var.stack_set_name
+  permission_model      = var.permission_model
+  method_aws_account_id = var.method_aws_account_id
 
   # For SERVICE_MANAGED (AWS Organizations)
-  organizational_unit_ids         = var.organizational_unit_ids
-  deploy_to_organization          = var.deploy_to_organization
-  auto_deployment_enabled         = var.auto_deployment_enabled
+  organizational_unit_ids          = var.organizational_unit_ids
+  deploy_to_organizational_units   = var.deploy_to_organizational_units
+  deploy_to_organization           = var.deploy_to_organization
+  auto_deployment_enabled          = var.auto_deployment_enabled
   retain_stacks_on_account_removal = var.retain_stacks_on_account_removal
 
   # For SELF_MANAGED

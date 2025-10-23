@@ -24,9 +24,10 @@ module "method_integration" {
   method_domain        = var.method_domain
 
   # Optional: Customize the deployment
-  stack_name    = var.stack_name
-  provider_name = var.provider_name
-  iam_role_name = var.iam_role_name
+  stack_name            = var.stack_name
+  provider_name         = var.provider_name
+  iam_role_name         = var.iam_role_name
+  method_aws_account_id = var.method_aws_account_id
 
   # Optional: Add tags
   tags = {
@@ -61,4 +62,9 @@ output "provider_name" {
 output "role_name" {
   description = "Name of the IAM role"
   value       = module.method_integration.role_name
+}
+
+output "method_aws_account_id" {
+  description = "Method AWS Account ID used in the role trust policy"
+  value       = module.method_integration.method_aws_account_id
 }

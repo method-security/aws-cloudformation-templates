@@ -28,3 +28,8 @@ output "stack_id" {
   description = "ID of the CloudFormation stack"
   value       = aws_cloudformation_stack.method_integration.id
 }
+
+output "method_aws_account_id" {
+  description = "Method AWS Account ID used in the role trust policy"
+  value       = var.method_aws_account_id
+}

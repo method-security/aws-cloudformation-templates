@@ -39,6 +39,12 @@ variable "organizational_unit_ids" {
   default     = []
 }
 
+variable "deploy_to_organizational_units" {
+  description = "Enable deployment to specific OUs (SERVICE_MANAGED only). Set to true to deploy to OUs in organizational_unit_ids"
+  type        = bool
+  default     = false
+}
+
 variable "deploy_to_organization" {
   description = "Deploy to entire organization (SERVICE_MANAGED only)"
   type        = bool
@@ -103,4 +109,10 @@ variable "environment" {
   description = "Environment name for tagging"
   type        = string
   default     = "production"
+}
+
+variable "method_aws_account_id" {
+  description = "Method's AWS Account ID that will assume this role"
+  type        = string
+  default     = "340350203523"
 }

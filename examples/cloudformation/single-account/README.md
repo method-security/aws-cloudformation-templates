@@ -96,6 +96,34 @@ aws cloudformation update-stack \
   --capabilities CAPABILITY_NAMED_IAM
 ```
 
+## Optional: Adding SNS Notifications
+
+To receive real-time notifications about stack events, add an SNS topic ARN during deployment:
+
+```bash
+# Create SNS topic (one-time setup)
+aws sns create-topic --name cloudformation-notifications
+aws sns subscribe \
+  --topic-arn arn:aws:sns:us-east-1:123456789012:cloudformation-notifications \
+  --protocol email \
+  --notification-endpoint your-email@example.com
+
+# Deploy with notifications
+aws cloudformation create-stack \
+  --stack-name method-integration \
+  --template-body file://../../../cloudformation/method-integration.yaml \
+  --parameters file://my-parameters.json \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --notification-arns arn:aws:sns:us-east-1:123456789012:cloudformation-notifications
+```
+
+You'll receive email notifications for:
+- Stack creation/update/deletion events
+- Resource status changes
+- Failure notifications with details
+
+See the [CloudFormation README](../../../cloudformation/README.md#adding-sns-notifications-optional) for more details.
+
 ## Deleting the Stack
 
 ```bash

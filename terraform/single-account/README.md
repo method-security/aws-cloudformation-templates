@@ -155,6 +155,106 @@ This will:
 - Deregister the provider from Method's platform
 - Delete the CloudFormation stack
 
+## Advanced Configuration
+
+### Adding SNS Notifications for Stack Events
+
+By default, CloudFormation stack events are available in the AWS Console and CloudTrail. If you want real-time SNS notifications, you can add them to the underlying CloudFormation stack:
+
+```hcl
+# main.tf
+
+# Create an SNS topic for notifications
+resource "aws_sns_topic" "cloudformation_notifications" {
+  name = "cloudformation-method-integration-notifications"
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.cloudformation_notifications.arn
+  protocol  = "email"
+  endpoint  = "your-team@example.com"
+}
+
+# Use the Method module
+module "method_integration" {
+  source = "../../terraform/single-account"
+
+  method_client_id     = var.method_client_id
+  method_client_secret = var.method_client_secret
+  method_domain        = var.method_domain
+
+  tags = {
+    Environment = "production"
+  }
+}
+
+# Note: CloudFormation stacks created by Terraform don't directly support
+# notification_arns parameter. For SNS notifications, consider:
+# 1. Monitoring CloudTrail for CloudFormation API events
+# 2. Creating EventBridge rules for CloudFormation events
+# 3. Using CloudWatch alarms on CloudFormation metrics
+
+# Example: EventBridge rule for CloudFormation events
+resource "aws_cloudwatch_event_rule" "cfn_events" {
+  name        = "method-integration-cloudformation-events"
+  description = "Capture CloudFormation stack events for Method integration"
+
+  event_pattern = jsonencode({
+    source      = ["aws.cloudformation"]
+    detail-type = ["CloudFormation Stack Status Change"]
+    detail = {
+      stack-id = [module.method_integration.stack_id]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "sns" {
+  rule      = aws_cloudwatch_event_rule.cfn_events.name
+  target_id = "SendToSNS"
+  arn       = aws_sns_topic.cloudformation_notifications.arn
+}
+
+resource "aws_sns_topic_policy" "cloudformation_notifications" {
+  arn = aws_sns_topic.cloudformation_notifications.arn
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "events.amazonaws.com"
+      }
+      Action   = "SNS:Publish"
+      Resource = aws_sns_topic.cloudformation_notifications.arn
+    }]
+  })
+}
+```
+
+**What You'll Receive:**
+
+EventBridge will send notifications to SNS for:
+- Stack creation started/completed
+- Stack updates
+- Stack deletion
+- Resource failures
+
+### Monitoring Stack Health
+
+Monitor the CloudFormation stack created by this module:
+
+```bash
+# Get stack status
+aws cloudformation describe-stacks \
+  --stack-name method-integration \
+  --query 'Stacks[0].StackStatus'
+
+# Watch for stack events
+aws cloudformation describe-stack-events \
+  --stack-name method-integration \
+  --max-items 10
+```
+
 ## Troubleshooting
 
 ### Stack Creation Fails
