@@ -356,6 +356,73 @@ Add custom tags or names by modifying the IAMRoleName parameter:
   ParameterKey=IAMRoleName,ParameterValue=CustomMethodRole
 ```
 
+### Adding SNS Notifications (Optional)
+
+By default, stack events are available in the CloudFormation console and CloudTrail. If you want to receive real-time notifications via SNS, you can add a notification topic.
+
+**Step 1: Create an SNS Topic (if you don't have one)**
+
+```bash
+# Create SNS topic
+aws sns create-topic --name cloudformation-notifications
+
+# Subscribe your email
+aws sns subscribe \
+  --topic-arn arn:aws:sns:us-east-1:123456789012:cloudformation-notifications \
+  --protocol email \
+  --notification-endpoint your-email@example.com
+```
+
+**Step 2: Deploy with SNS Notifications**
+
+**Single Account:**
+```bash
+aws cloudformation create-stack \
+  --stack-name method-integration \
+  --template-body file://method-integration.yaml \
+  --parameters \
+    ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
+    ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
+    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --notification-arns arn:aws:sns:us-east-1:123456789012:cloudformation-notifications
+```
+
+**StackSet:**
+```bash
+aws cloudformation create-stack-set \
+  --stack-set-name method-integration-stackset \
+  --template-body file://method-stackset-template.yaml \
+  --parameters \
+    ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
+    ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
+    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --permission-model SERVICE_MANAGED \
+  --notification-arns arn:aws:sns:us-east-1:123456789012:cloudformation-notifications
+```
+
+**What You'll Receive:**
+
+SNS notifications will be sent for stack events:
+- Stack creation started/completed
+- Stack update started/completed
+- Stack deletion started/completed
+- Resource status changes
+- Failure notifications with details
+
+**Example Notification:**
+
+```
+StackId: arn:aws:cloudformation:us-east-1:123456789012:stack/method-integration/...
+Timestamp: 2025-01-15T10:30:00.000Z
+EventId: abc123...
+LogicalResourceId: method-integration
+ResourceStatus: CREATE_COMPLETE
+ResourceStatusReason:
+ResourceType: AWS::CloudFormation::Stack
+```
+
 ## Support
 
 For assistance:

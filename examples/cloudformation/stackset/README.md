@@ -162,6 +162,39 @@ aws cloudformation create-stack-instances \
   --regions us-east-1
 ```
 
+## Optional: Adding SNS Notifications
+
+To receive notifications about StackSet operations, add an SNS topic during StackSet creation:
+
+```bash
+# Create SNS topic (one-time setup)
+aws sns create-topic --name stackset-notifications
+aws sns subscribe \
+  --topic-arn arn:aws:sns:us-east-1:123456789012:stackset-notifications \
+  --protocol email \
+  --notification-endpoint ops-team@example.com
+
+# Create StackSet with notifications
+aws cloudformation create-stack-set \
+  --stack-set-name method-integration-stackset \
+  --template-body file://../../../cloudformation/method-stackset-template.yaml \
+  --parameters file://my-parameters.json \
+  --capabilities CAPABILITY_NAMED_IAM \
+  --permission-model SERVICE_MANAGED \
+  --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false \
+  --notification-arns arn:aws:sns:us-east-1:123456789012:stackset-notifications
+```
+
+You'll receive notifications for:
+- StackSet operation start/completion
+- Stack instance creation/updates across accounts
+- Operation failures with account-specific details
+- Drift detection results
+
+**Note:** Notifications are sent from the management account. For per-account stack events, consider using EventBridge rules in each target account.
+
+See the [CloudFormation README](../../../cloudformation/README.md#adding-sns-notifications-optional) for more details.
+
 ## Removing the Integration
 
 ### Delete stack instances first

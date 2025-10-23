@@ -343,6 +343,126 @@ max_concurrent_count    = 10
 region_concurrency_type = "PARALLEL"
 ```
 
+### Adding SNS Notifications for StackSet Events
+
+Monitor StackSet operations across your organization with SNS notifications using EventBridge:
+
+```hcl
+# main.tf
+
+# Create SNS topic for StackSet notifications
+resource "aws_sns_topic" "stackset_notifications" {
+  name = "method-stackset-notifications"
+}
+
+resource "aws_sns_topic_subscription" "email" {
+  topic_arn = aws_sns_topic.stackset_notifications.arn
+  protocol  = "email"
+  endpoint  = "cloud-ops@example.com"
+}
+
+# Deploy the StackSet
+module "method_integration_stackset" {
+  source = "../../terraform/stackset"
+
+  method_client_id     = var.method_client_id
+  method_client_secret = var.method_client_secret
+  method_domain        = var.method_domain
+
+  permission_model        = "SERVICE_MANAGED"
+  organizational_unit_ids = var.organizational_unit_ids
+  target_regions          = var.target_regions
+}
+
+# EventBridge rule for StackSet status changes
+resource "aws_cloudwatch_event_rule" "stackset_events" {
+  name        = "method-stackset-status-changes"
+  description = "Capture StackSet operation events for Method integration"
+
+  event_pattern = jsonencode({
+    source      = ["aws.cloudformation"]
+    detail-type = ["CloudFormation StackSet Status Change"]
+    detail = {
+      stack-set-name = [module.method_integration_stackset.stack_set_name]
+    }
+  })
+}
+
+resource "aws_cloudwatch_event_target" "sns" {
+  rule      = aws_cloudwatch_event_rule.stackset_events.name
+  target_id = "SendToSNS"
+  arn       = aws_sns_topic.stackset_notifications.arn
+}
+
+# Allow EventBridge to publish to SNS
+resource "aws_sns_topic_policy" "stackset_notifications" {
+  arn = aws_sns_topic.stackset_notifications.arn
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "events.amazonaws.com"
+      }
+      Action   = "SNS:Publish"
+      Resource = aws_sns_topic.stackset_notifications.arn
+    }]
+  })
+}
+```
+
+**What You'll Receive:**
+
+Notifications for:
+- StackSet operations starting/completing
+- Stack instance creation/updates
+- Operation failures
+- Drift detection results
+
+**Example Notification:**
+
+```json
+{
+  "version": "0",
+  "id": "abc123...",
+  "detail-type": "CloudFormation StackSet Status Change",
+  "source": "aws.cloudformation",
+  "account": "123456789012",
+  "region": "us-east-1",
+  "detail": {
+    "stack-set-name": "method-integration-stackset",
+    "operation-id": "xyz789...",
+    "status": "SUCCEEDED",
+    "status-reason": "Operation completed successfully"
+  }
+}
+```
+
+### Monitoring StackSet Health
+
+Monitor your StackSet deployment:
+
+```bash
+# Check StackSet status
+aws cloudformation describe-stack-set \
+  --stack-set-name method-integration-stackset
+
+# List all instances
+aws cloudformation list-stack-instances \
+  --stack-set-name method-integration-stackset
+
+# Find failed instances
+aws cloudformation list-stack-instances \
+  --stack-set-name method-integration-stackset \
+  --query "Summaries[?Status=='OUTDATED' || Status=='FAILED']"
+
+# Monitor operations
+aws cloudformation list-stack-set-operations \
+  --stack-set-name method-integration-stackset \
+  --max-items 5
+```
+
 ## Support
 
 For issues related to:
