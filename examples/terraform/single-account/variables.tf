@@ -44,3 +44,9 @@ variable "environment" {
   type        = string
   default     = "production"
 }
+
+variable "method_aws_account_id" {
+  description = "Method's AWS Account ID that will assume this role"
+  type        = string
+  default     = "340350203523"
+}
