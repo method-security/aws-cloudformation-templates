@@ -27,7 +27,7 @@ cp terraform.tfvars.example terraform.tfvars
 
 ### 3. Edit terraform.tfvars
 
-**For SERVICE_MANAGED (AWS Organizations):**
+**For SERVICE_MANAGED (AWS Organizations) - Deploy to Specific OUs:**
 
 ```hcl
 method_client_id     = "your-actual-client-id"
@@ -36,10 +36,27 @@ method_domain        = "yourcompany.method.delivery"
 
 permission_model = "SERVICE_MANAGED"
 
+# Enable OU deployment and specify OUs
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-xxxx-xxxxxxxx",  # Replace with your actual OU IDs
   "ou-yyyy-yyyyyyyy",
 ]
+
+target_regions = ["us-east-1", "us-west-2"]
+```
+
+**For SERVICE_MANAGED (AWS Organizations) - Deploy to Entire Organization:**
+
+```hcl
+method_client_id     = "your-actual-client-id"
+method_client_secret = "your-actual-client-secret"
+method_domain        = "yourcompany.method.delivery"
+
+permission_model = "SERVICE_MANAGED"
+
+# Deploy to entire organization
+deploy_to_organization = true
 
 target_regions = ["us-east-1", "us-west-2"]
 ```
@@ -112,16 +129,27 @@ This configuration creates:
 
 Deploys to organizational units with automatic deployment to new accounts:
 
+**Deploy to Specific OUs:**
 ```hcl
-permission_model        = "SERVICE_MANAGED"
-organizational_unit_ids = ["ou-xxxx-xxxxxxxx"]
-auto_deployment_enabled = true
+permission_model               = "SERVICE_MANAGED"
+deploy_to_organizational_units = true
+organizational_unit_ids        = ["ou-xxxx-xxxxxxxx"]
+auto_deployment_enabled        = true
+```
+
+**Deploy to Entire Organization:**
+```hcl
+permission_model           = "SERVICE_MANAGED"
+deploy_to_organization     = true
+auto_deployment_enabled    = true
 ```
 
 **Benefits:**
 - Automatic deployment to new accounts
 - Centralized management
 - Easier to maintain
+
+**Note:** You must explicitly set either `deploy_to_organizational_units = true` (for specific OUs) or `deploy_to_organization = true` (for entire org). This prevents accidental deployments.
 
 ### SELF_MANAGED (For Specific Accounts)
 
@@ -143,6 +171,7 @@ Deploy gradually to minimize risk:
 
 **Phase 1: Dev OU**
 ```hcl
+deploy_to_organizational_units = true
 organizational_unit_ids = ["ou-dev-xxxxxxxx"]
 max_concurrent_count    = 2
 ```
@@ -154,6 +183,7 @@ terraform apply
 
 **Phase 2: Add Staging**
 ```hcl
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-dev-xxxxxxxx",
   "ou-staging-xxxxxxxx"
@@ -167,6 +197,7 @@ terraform apply
 
 **Phase 3: Add Production**
 ```hcl
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-dev-xxxxxxxx",
   "ou-staging-xxxxxxxx",
@@ -247,6 +278,7 @@ Terraform will automatically update the StackSet and all instances.
 
 Edit `terraform.tfvars`:
 ```hcl
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-xxxx-xxxxxxxx",  # Existing
   "ou-zzzz-zzzzzzzz",  # New OU

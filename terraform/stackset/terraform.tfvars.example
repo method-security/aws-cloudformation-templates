@@ -15,12 +15,14 @@ permission_model = "SERVICE_MANAGED"
 # ============================================================================
 
 # Option 1: Deploy to specific Organizational Units
+# IMPORTANT: Must set deploy_to_organizational_units = true to enable OU deployment
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-xxxx-xxxxxxxx",  # Replace with your OU IDs
   "ou-yyyy-yyyyyyyy",
 ]
 
-# Option 2: Deploy to entire organization
+# Option 2: Deploy to entire organization (comment out Option 1 if using this)
 # deploy_to_organization = true
 
 # Auto-deploy to new accounts added to the organization

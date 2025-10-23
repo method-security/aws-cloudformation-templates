@@ -24,9 +24,14 @@ This module creates:
 ### SERVICE_MANAGED (Recommended for AWS Organizations)
 
 This mode integrates with AWS Organizations and can automatically deploy to:
-- Specific Organizational Units (OUs)
+- Specific Organizational Units (OUs) - requires `deploy_to_organizational_units = true`
+- Entire organization - requires `deploy_to_organization = true`
 - Automatically to new accounts added to the organization
 - Multiple regions simultaneously
+
+**Safety Feature:** You must explicitly enable either `deploy_to_organizational_units` or `deploy_to_organization` to prevent accidental deployments. The module includes validation to ensure:
+- Only one deployment target type is enabled at a time
+- When deploying to OUs, at least one OU ID must be specified
 
 ### SELF_MANAGED
 
@@ -37,7 +42,7 @@ This mode allows you to specify exact account IDs and regions for deployment. Us
 
 ## Usage
 
-### Basic Example - AWS Organizations (SERVICE_MANAGED)
+### Basic Example - AWS Organizations (SERVICE_MANAGED) - Specific OUs
 
 ```hcl
 module "method_integration_stackset" {
@@ -47,9 +52,26 @@ module "method_integration_stackset" {
   method_client_secret = var.method_client_secret
   method_domain        = "your-domain.method.delivery"
 
-  permission_model        = "SERVICE_MANAGED"
-  organizational_unit_ids = ["ou-xxxx-xxxxxxxx"]
-  deploy_to_organization  = true
+  permission_model               = "SERVICE_MANAGED"
+  deploy_to_organizational_units = true
+  organizational_unit_ids        = ["ou-xxxx-xxxxxxxx", "ou-yyyy-yyyyyyyy"]
+
+  target_regions = ["us-east-1", "us-west-2"]
+}
+```
+
+### Basic Example - AWS Organizations (SERVICE_MANAGED) - Entire Organization
+
+```hcl
+module "method_integration_stackset" {
+  source = "./terraform/stackset"
+
+  method_client_id     = var.method_client_id
+  method_client_secret = var.method_client_secret
+  method_domain        = "your-domain.method.delivery"
+
+  permission_model       = "SERVICE_MANAGED"
+  deploy_to_organization = true
 
   target_regions = ["us-east-1", "us-west-2"]
 }
@@ -85,10 +107,10 @@ module "method_integration_stackset" {
   iam_role_name          = "MethodIntegrationRole"
   method_aws_account_id  = "340350203523"
 
-  # Organization-wide deployment
-  permission_model        = "SERVICE_MANAGED"
-  organizational_unit_ids = ["ou-xxxx-xxxxxxxx", "ou-yyyy-yyyyyyyy"]
-  deploy_to_organization  = true
+  # Organization-wide deployment to specific OUs
+  permission_model               = "SERVICE_MANAGED"
+  deploy_to_organizational_units = true
+  organizational_unit_ids        = ["ou-xxxx-xxxxxxxx", "ou-yyyy-yyyyyyyy"]
 
   # Automatic deployment settings
   auto_deployment_enabled          = true
@@ -153,6 +175,7 @@ module "method_integration_stackset" {
 | `target_accounts` | AWS account IDs to deploy to (SELF_MANAGED only) | `list(string)` | `[]` | No |
 | `target_regions` | AWS regions to deploy to | `list(string)` | `["us-east-1"]` | No |
 | `organizational_unit_ids` | OU IDs to deploy to (SERVICE_MANAGED only) | `list(string)` | `[]` | No |
+| `deploy_to_organizational_units` | Enable deployment to specific OUs (SERVICE_MANAGED only) | `bool` | `false` | No |
 | `deploy_to_organization` | Deploy to entire organization (SERVICE_MANAGED only) | `bool` | `false` | No |
 | `auto_deployment_enabled` | Auto-deploy to new accounts (SERVICE_MANAGED only) | `bool` | `true` | No |
 | `retain_stacks_on_account_removal` | Retain stacks when accounts removed (SERVICE_MANAGED only) | `bool` | `false` | No |
@@ -320,13 +343,16 @@ aws cloudformation list-stack-set-operations \
 
 ```hcl
 # Phase 1: Deploy to dev OU
+deploy_to_organizational_units = true
 organizational_unit_ids = ["ou-dev-xxxxxxxx"]
 max_concurrent_count    = 2
 
 # Phase 2: Add staging OU (update the list)
+deploy_to_organizational_units = true
 organizational_unit_ids = ["ou-dev-xxxxxxxx", "ou-staging-xxxxxxxx"]
 
 # Phase 3: Add production OU
+deploy_to_organizational_units = true
 organizational_unit_ids = [
   "ou-dev-xxxxxxxx",
   "ou-staging-xxxxxxxx",
@@ -369,9 +395,10 @@ module "method_integration_stackset" {
   method_client_secret = var.method_client_secret
   method_domain        = var.method_domain
 
-  permission_model        = "SERVICE_MANAGED"
-  organizational_unit_ids = var.organizational_unit_ids
-  target_regions          = var.target_regions
+  permission_model               = "SERVICE_MANAGED"
+  deploy_to_organizational_units = true
+  organizational_unit_ids        = var.organizational_unit_ids
+  target_regions                 = var.target_regions
 }
 
 # EventBridge rule for StackSet status changes
