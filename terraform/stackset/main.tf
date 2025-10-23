@@ -1,9 +1,29 @@
+# Validation: Ensure only one deployment target type is selected
+locals {
+  both_deploy_types_enabled = var.deploy_to_organization && var.deploy_to_organizational_units
+}
+
+resource "terraform_data" "deployment_target_validation" {
+  lifecycle {
+    precondition {
+      condition     = !local.both_deploy_types_enabled
+      error_message = "Cannot set both 'deploy_to_organization' and 'deploy_to_organizational_units' to true. Choose one deployment target type."
+    }
+    precondition {
+      condition     = !var.deploy_to_organizational_units || length(var.organizational_unit_ids) > 0
+      error_message = "When 'deploy_to_organizational_units' is true, 'organizational_unit_ids' must not be empty."
+    }
+  }
+}
+
 resource "aws_cloudformation_stack_set" "method_integration" {
   name             = var.stack_set_name
   description      = "Method AWS Integration StackSet - Deploy to multiple accounts in an organization"
   permission_model = var.permission_model
 
   template_body = file("${path.module}/../../cloudformation/method-stackset-template.yaml")
+
+  depends_on = [terraform_data.deployment_target_validation]
 
   parameters = {
     MethodClientId     = var.method_client_id
@@ -61,7 +81,7 @@ resource "aws_cloudformation_stack_set_instance" "method_integration" {
 
 # For SERVICE_MANAGED (AWS Organizations), use deployment targets
 resource "aws_cloudformation_stack_set_instance" "method_integration_org" {
-  count = var.permission_model == "SERVICE_MANAGED" && var.deploy_to_organization ? 1 : 0
+  count = var.permission_model == "SERVICE_MANAGED" && (var.deploy_to_organization || (var.deploy_to_organizational_units && length(var.organizational_unit_ids) > 0)) ? 1 : 0
 
   stack_set_name = aws_cloudformation_stack_set.method_integration.name
 

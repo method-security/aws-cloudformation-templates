@@ -67,6 +67,12 @@ variable "organizational_unit_ids" {
   default     = []
 }
 
+variable "deploy_to_organizational_units" {
+  description = "Whether to deploy to specific organizational units (SERVICE_MANAGED only). Must set this to true to deploy to OUs listed in organizational_unit_ids"
+  type        = bool
+  default     = false
+}
+
 variable "deploy_to_organization" {
   description = "Whether to deploy to the entire organization (SERVICE_MANAGED only)"
   type        = bool
