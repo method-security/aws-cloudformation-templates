@@ -26,9 +26,10 @@ cp parameters.json my-parameters.json
 ```
 
 Edit `my-parameters.json` with your values:
+
 - Replace `your-client-id-here` with your Method OAuth2 Client ID
 - Replace `your-client-secret-here` with your Method OAuth2 Client Secret
-- Replace `your-domain.method.delivery` with your Method domain
+- Replace `your.method.domain` with your Method domain
 - Leave `ProviderName` empty to auto-generate per-account names
 
 ## Deployment Options
@@ -186,6 +187,7 @@ aws cloudformation create-stack-set \
 ```
 
 You'll receive notifications for:
+
 - StackSet operation start/completion
 - Stack instance creation/updates across accounts
 - Operation failures with account-specific details
@@ -266,18 +268,22 @@ aws logs tail /aws/lambda/StackSet-method-integration-stackset-XXXXXX --follow
 ### Common Issues
 
 **StackSet creation fails with "Service-managed permission model requires Organizations access":**
+
 - Ensure you've enabled trusted access (see Setup step 1)
 - Verify you're in the management account
 
 **Stack instances fail with "Role name already exists":**
+
 - An existing IAM role conflicts with `MethodIntegrationRole`
 - Either delete the existing role or use a different `IAMRoleName` parameter
 
 **Deployment is slow:**
+
 - Increase `MaxConcurrentCount` in operation preferences
 - Use `RegionConcurrencyType=PARALLEL` for faster multi-region deployment
 
 **Some instances succeed, others fail:**
+
 - Check failed instances individually using `describe-stack-instance`
 - Review CloudWatch Logs in failed accounts
 - Common causes: account limits, regional restrictions, network issues
@@ -294,10 +300,10 @@ aws logs tail /aws/lambda/StackSet-method-integration-stackset-XXXXXX --follow
 
 ## Operation Preferences Guide
 
-| Preference | Description | Recommended Value |
-|------------|-------------|-------------------|
-| `FailureToleranceCount` | Accounts that can fail before stopping | `1-2` for testing, `5-10%` for production |
-| `MaxConcurrentCount` | Concurrent deployments | `5-10` for stability, `20-50` for speed |
+| Preference              | Description                                | Recommended Value                             |
+| ----------------------- | ------------------------------------------ | --------------------------------------------- |
+| `FailureToleranceCount` | Accounts that can fail before stopping     | `1-2` for testing, `5-10%` for production     |
+| `MaxConcurrentCount`    | Concurrent deployments                     | `5-10` for stability, `20-50` for speed       |
 | `RegionConcurrencyType` | Deploy regions sequentially or in parallel | `SEQUENTIAL` for safety, `PARALLEL` for speed |
 
 ## Advanced Examples
@@ -347,6 +353,7 @@ aws cloudformation create-stack-instances \
 ## Next Steps
 
 After successful deployment:
+
 1. Log in to Method dashboard
 2. Verify all accounts appear in the Providers list
 3. Check that Method can successfully scan all accounts
@@ -356,6 +363,7 @@ After successful deployment:
 ## Support
 
 For assistance:
+
 - **StackSet deployment issues**: Check AWS CloudFormation console and logs
 - **Account-specific failures**: Check CloudWatch Logs in the affected account
 - **Method platform issues**: Contact Method support

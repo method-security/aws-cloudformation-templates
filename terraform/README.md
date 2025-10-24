@@ -9,6 +9,7 @@ This directory contains Terraform modules for deploying Method's AWS security in
 Deploy the Method integration to a **single AWS account**.
 
 **Use this when:**
+
 - You want to integrate one AWS account with Method
 - You're testing the integration
 - You don't use AWS Organizations
@@ -21,6 +22,7 @@ Deploy the Method integration to a **single AWS account**.
 Deploy the Method integration to **multiple AWS accounts** using CloudFormation StackSets.
 
 **Use this when:**
+
 - You use AWS Organizations and want to deploy to multiple accounts
 - You need to integrate dozens or hundreds of AWS accounts
 - You want automatic deployment to new accounts
@@ -53,7 +55,7 @@ module "method_integration" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 }
 
 output "role_arn" {
@@ -62,6 +64,7 @@ output "role_arn" {
 ```
 
 Deploy:
+
 ```bash
 terraform init
 terraform plan
@@ -91,7 +94,7 @@ module "method_integration_stackset" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 
   permission_model        = "SERVICE_MANAGED"
   organizational_unit_ids = ["ou-xxxx-xxxxxxxx"]  # Your OU IDs
@@ -106,6 +109,7 @@ output "stack_set_arn" {
 ```
 
 Deploy:
+
 ```bash
 # Enable CloudFormation StackSets in your organization
 aws organizations enable-aws-service-access \
@@ -130,21 +134,21 @@ Both modules deploy CloudFormation templates that create:
 ┌─────────────────────────────────────┐
 │         Your AWS Account            │
 │                                     │
-│  ┌─────────────────────────────┐   │
-│  │  CloudFormation Stack       │   │
-│  │                             │   │
-│  │  • IAM Role                 │   │
-│  │  • Lambda Function          │   │
-│  │  • Custom Resource          │   │
-│  └─────────────────────────────┘   │
-│                                     │
-│         ↓ Registers                 │
+│  ┌─────────────────────────────┐    │
+│  │  CloudFormation Stack       │    │
+│  │                             │    │
+│  │  • IAM Role                 │    │
+│  │  • Lambda Function          │    │
+│  │  • Custom Resource          │    │
+│  └─────────────────────────────┘    │
+│                 ↓                   │
+│             Registers               │
 └─────────────────────────────────────┘
-              ↓
-    ┌─────────────────────┐
-    │  Method Platform    │
-    │  (External ID)      │
-    └─────────────────────┘
+                  ↓
+        ┌─────────────────────┐
+        │  Method Platform    │
+        │  (External ID)      │
+        └─────────────────────┘
 ```
 
 ### StackSet Architecture
@@ -153,38 +157,38 @@ Both modules deploy CloudFormation templates that create:
 ┌───────────────────────────────────────────────┐
 │      Management Account                       │
 │                                               │
-│  ┌─────────────────────────────────────────┐ │
-│  │  CloudFormation StackSet                │ │
-│  └─────────────────────────────────────────┘ │
+│  ┌─────────────────────────────────────────┐  │
+│  │  CloudFormation StackSet                │  │
+│  └─────────────────────────────────────────┘  │
 │                                               │
 └───────────────────────────────────────────────┘
               ↓ Deploys to
-    ┌─────────┴─────────┬─────────────┐
-    ↓                   ↓             ↓
+    ┌─────────────────┬───────────────┐
+    ↓                 ↓               ↓
 ┌─────────┐      ┌─────────┐    ┌─────────┐
 │Account 1│      │Account 2│    │Account 3│
 │  Stack  │      │  Stack  │    │  Stack  │
 └─────────┘      └─────────┘    └─────────┘
     ↓                 ↓               ↓
     └─────────────────┴───────────────┘
-                  ↓
-         ┌─────────────────────┐
-         │  Method Platform    │
-         │  (Multiple Accounts)│
-         └─────────────────────┘
+                      ↓
+           ┌─────────────────────┐
+           │  Method Platform    │
+           │  (Multiple Accounts)│
+           └─────────────────────┘
 ```
 
 ## Comparison: Single Account vs StackSet
 
-| Feature | Single Account | StackSet |
-|---------|---------------|----------|
-| **Accounts** | One | Many (10s to 1000s) |
-| **Management** | Per-account | Centralized |
-| **Use Case** | Simple, single account | Enterprise, multi-account |
-| **AWS Organizations** | Not required | Recommended |
-| **Auto-deployment** | N/A | Yes (new accounts) |
-| **Deployment Time** | Fast (minutes) | Slower (depends on # accounts) |
-| **Complexity** | Low | Medium |
+| Feature               | Single Account         | StackSet                       |
+| --------------------- | ---------------------- | ------------------------------ |
+| **Accounts**          | One                    | Many (10s to 1000s)            |
+| **Management**        | Per-account            | Centralized                    |
+| **Use Case**          | Simple, single account | Enterprise, multi-account      |
+| **AWS Organizations** | Not required           | Recommended                    |
+| **Auto-deployment**   | N/A                    | Yes (new accounts)             |
+| **Deployment Time**   | Fast (minutes)         | Slower (depends on # accounts) |
+| **Complexity**        | Low                    | Medium                         |
 
 ## Prerequisites
 
@@ -207,11 +211,13 @@ Both modules deploy CloudFormation templates that create:
 ### StackSet Module
 
 **SERVICE_MANAGED mode (recommended):**
+
 - AWS Organizations enabled
 - CloudFormation StackSets trusted access enabled
 - Permissions to create StackSets in management account
 
 **SELF_MANAGED mode:**
+
 - AWSCloudFormationStackSetAdministrationRole in administrator account
 - AWSCloudFormationStackSetExecutionRole in each target account
 
@@ -227,24 +233,27 @@ Both modules deploy CloudFormation templates that create:
 ### Storing Credentials Securely
 
 **Option 1: Terraform Variables File**
+
 ```hcl
 # terraform.tfvars (add to .gitignore!)
 method_client_id     = "your-client-id"
 method_client_secret = "your-client-secret"
-method_domain        = "your-domain.method.delivery"
+method_domain        = "your.method.domain"
 ```
 
 **Option 2: Environment Variables**
+
 ```bash
 export TF_VAR_method_client_id="your-client-id"
 export TF_VAR_method_client_secret="your-client-secret"
-export TF_VAR_method_domain="your-domain.method.delivery"
+export TF_VAR_method_domain="your.method.domain"
 ```
 
 **Option 3: Terraform Cloud/Enterprise**
 Configure sensitive variables in your workspace settings.
 
 **Option 4: AWS Secrets Manager**
+
 ```hcl
 data "aws_secretsmanager_secret_version" "method_creds" {
   secret_id = "method/oauth-credentials"
@@ -356,18 +365,22 @@ module "method_integration_accounts" {
 ### Common Issues
 
 **Issue: "Access Denied" when creating StackSet**
+
 - Ensure you're running Terraform in the management account
 - Verify CloudFormation StackSets trusted access is enabled
 
 **Issue: "Role name already exists"**
+
 - The `iam_role_name` conflicts with an existing role
 - Either delete the existing role or change `iam_role_name` variable
 
 **Issue: "OAuth2 authentication failed"**
+
 - Verify Client ID and Client Secret are correct
-- Ensure Method Domain is correct (e.g., "foo.method.delivery", not "https://foo.method.delivery")
+- Ensure Method Domain is correct (e.g., "your.method.domain", not "https://your.method.domain")
 
 **Issue: StackSet instances failing**
+
 - Check CloudFormation events in target accounts
 - Verify Lambda execution role has correct permissions
 - Review CloudWatch Logs for the Lambda function
@@ -459,6 +472,7 @@ terraform destroy
 ## Support
 
 For technical assistance:
+
 - **Terraform module issues**: Review CloudFormation stack events and logs
 - **Method platform issues**: Contact Method support
 - **AWS infrastructure issues**: Consult AWS documentation or support

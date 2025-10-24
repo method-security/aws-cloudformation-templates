@@ -14,7 +14,7 @@ Parameters:
     NoEcho: true
   MethodDomain:
     Description: >-
-      Domain for the Method platform (e.g., foo.method.delivery)
+      Domain for the Method platform (do not include 'https://')
     Type: String
   ProviderName:
     Description: >-

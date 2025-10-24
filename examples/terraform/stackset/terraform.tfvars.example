@@ -8,7 +8,7 @@ aws_region = "us-east-1"
 # Method Platform Credentials (REQUIRED)
 method_client_id     = "your-client-id-here"
 method_client_secret = "your-client-secret-here"
-method_domain        = "your-domain.method.delivery"
+method_domain        = "your.method.domain"
 
 # StackSet Configuration
 stack_set_name   = "method-integration-stackset"

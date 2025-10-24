@@ -9,6 +9,7 @@ This directory contains AWS CloudFormation templates for integrating your AWS ac
 Deploy the Method integration to a **single AWS account**.
 
 **Use this when:**
+
 - You want to integrate one AWS account
 - You're testing the integration
 - You don't use AWS Organizations
@@ -19,6 +20,7 @@ Deploy the Method integration to a **single AWS account**.
 Deploy the Method integration to **multiple AWS accounts** using CloudFormation StackSets.
 
 **Use this when:**
+
 - You use AWS Organizations
 - You need to integrate multiple accounts (10s to 1000s)
 - You want automatic deployment to new accounts
@@ -37,7 +39,7 @@ aws cloudformation create-stack \
   --parameters \
     ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
     ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
-    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+    ParameterKey=MethodDomain,ParameterValue=your.method.domain \
   --capabilities CAPABILITY_NAMED_IAM
 ```
 
@@ -49,13 +51,14 @@ aws cloudformation create-stack \
 4. Fill in the parameters:
    - **MethodClientId**: Your OAuth2 Client ID from Method dashboard
    - **MethodClientSecret**: Your OAuth2 Client Secret from Method dashboard
-   - **MethodDomain**: Your Method domain (e.g., `foo.method.delivery`)
+   - **MethodDomain**: Your Method domain (do not include the 'https://')
 5. Check "I acknowledge that AWS CloudFormation might create IAM resources with custom names"
 6. Click "Create stack"
 
 ### StackSet Deployment (AWS Organizations)
 
 **Prerequisites:**
+
 1. Enable trusted access for CloudFormation StackSets:
    ```bash
    aws organizations enable-aws-service-access \
@@ -72,7 +75,7 @@ aws cloudformation create-stack-set \
   --parameters \
     ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
     ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
-    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+    ParameterKey=MethodDomain,ParameterValue=your.method.domain \
   --capabilities CAPABILITY_NAMED_IAM \
   --permission-model SERVICE_MANAGED \
   --auto-deployment Enabled=true,RetainStacksOnAccountRemoval=false
@@ -89,17 +92,20 @@ aws cloudformation create-stack-instances \
 Both templates create the following resources in each AWS account:
 
 1. **IAM Role** (`MethodIntegrationRole`):
+
    - Allows Method's AWS account (340350203523) to assume the role
    - Attached policy: AWS managed `SecurityAudit` (read-only)
    - Protected by a unique external ID for security
 
 2. **Lambda Function** (`MethodAPICallFunction`):
+
    - Registers the AWS account with Method's platform via OAuth2
    - Generates unique external ID for the IAM role
    - Only runs during stack creation/deletion
    - Python 3.11 runtime with embedded code (no external dependencies)
 
 3. **Lambda Execution Role** (`MethodAPIHandlerLambdaExecutionRole`):
+
    - Minimal permissions for Lambda function
    - Only has CloudWatch Logs access
 
@@ -111,31 +117,31 @@ Both templates create the following resources in each AWS account:
 
 ### Required Parameters
 
-| Parameter | Description | Example |
-|-----------|-------------|---------|
-| `MethodClientId` | OAuth2 Client ID from Method dashboard | `abc123...` |
-| `MethodClientSecret` | OAuth2 Client Secret from Method dashboard | `secret456...` |
-| `MethodDomain` | Your Method platform domain | `acme.method.delivery` |
+| Parameter            | Description                                | Example              |
+| -------------------- | ------------------------------------------ | -------------------- |
+| `MethodClientId`     | OAuth2 Client ID from Method dashboard     | `abc123...`          |
+| `MethodClientSecret` | OAuth2 Client Secret from Method dashboard | `secret456...`       |
+| `MethodDomain`       | Your Method platform domain                | `your.method.domain` |
 
 ### Optional Parameters
 
-| Parameter | Description | Default |
-|-----------|-------------|---------|
-| `ProviderName` | Display name in Method platform | `Method AWS Integration` (single) or auto-generated per account (StackSet) |
-| `IAMRoleName` | Name of the IAM role to create | `MethodIntegrationRole` |
-| `MethodAWSAccountId` | Method's AWS Account ID | `340350203523` |
+| Parameter            | Description                     | Default                                                                    |
+| -------------------- | ------------------------------- | -------------------------------------------------------------------------- |
+| `ProviderName`       | Display name in Method platform | `Method AWS Integration` (single) or auto-generated per account (StackSet) |
+| `IAMRoleName`        | Name of the IAM role to create  | `MethodIntegrationRole`                                                    |
+| `MethodAWSAccountId` | Method's AWS Account ID         | `340350203523`                                                             |
 
 ## Outputs
 
 After deployment, the stack provides these outputs:
 
-| Output | Description | Use Case |
-|--------|-------------|----------|
-| `MethodIntegrationRoleArn` | ARN of the created IAM role | Reference in other stacks |
-| `ExternalId` | Unique external ID for role assumption | Provided automatically to Method |
-| `ProviderId` | Method platform provider ID | Support/troubleshooting |
-| `ProviderName` | Display name in Method | Verification |
-| `RoleName` | Name of the IAM role | Quick reference |
+| Output                     | Description                            | Use Case                         |
+| -------------------------- | -------------------------------------- | -------------------------------- |
+| `MethodIntegrationRoleArn` | ARN of the created IAM role            | Reference in other stacks        |
+| `ExternalId`               | Unique external ID for role assumption | Provided automatically to Method |
+| `ProviderId`               | Method platform provider ID            | Support/troubleshooting          |
+| `ProviderName`             | Display name in Method                 | Verification                     |
+| `RoleName`                 | Name of the IAM role                   | Quick reference                  |
 
 ## Obtaining Method Credentials
 
@@ -145,7 +151,7 @@ After deployment, the stack provides these outputs:
 4. Note your:
    - Client ID
    - Client Secret
-   - Domain (e.g., `yourcompany.method.delivery`)
+   - Domain
 
 ## Security Considerations
 
@@ -229,6 +235,7 @@ aws cloudformation delete-stack --stack-name method-integration
 ```
 
 This will:
+
 1. Deregister the provider from Method platform
 2. Delete the IAM role
 3. Delete the Lambda function and execution role
@@ -256,6 +263,7 @@ aws cloudformation delete-stack-set \
 **Cause:** Invalid OAuth2 credentials or incorrect Method domain
 
 **Solution:**
+
 1. Verify Client ID and Client Secret in Method dashboard
 2. Ensure domain is correct (without `https://` prefix)
 3. Check CloudWatch Logs for detailed error message
@@ -265,6 +273,7 @@ aws cloudformation delete-stack-set \
 **Cause:** IAM role name conflicts with existing role
 
 **Solution:**
+
 1. Either delete the existing role: `aws iam delete-role --role-name MethodIntegrationRole`
 2. Or use a different role name by setting `IAMRoleName` parameter
 
@@ -273,6 +282,7 @@ aws cloudformation delete-stack-set \
 **Cause:** Network connectivity issues or Method platform unavailable
 
 **Solution:**
+
 1. Check VPC configuration if Lambda is in a VPC
 2. Verify internet connectivity
 3. Check Method platform status
@@ -283,6 +293,7 @@ aws cloudformation delete-stack-set \
 **Cause:** Various (permissions, quotas, regional limitations)
 
 **Solution:**
+
 1. Check failed operations:
    ```bash
    aws cloudformation list-stack-set-operations \
@@ -301,6 +312,7 @@ aws cloudformation delete-stack-set \
 **Cause:** External ID mismatch or role trust policy issue
 
 **Solution:**
+
 1. Verify external ID in stack outputs matches Method's records
 2. Check role trust policy allows Method's account (340350203523)
 3. Try redeploying the stack
@@ -317,11 +329,13 @@ aws cloudformation delete-stack-set \
 ## Validation Before Production
 
 1. **Lint the template**:
+
    ```bash
    cfn-lint method-integration.yaml
    ```
 
 2. **Validate syntax**:
+
    ```bash
    aws cloudformation validate-template \
      --template-body file://method-integration.yaml
@@ -376,6 +390,7 @@ aws sns subscribe \
 **Step 2: Deploy with SNS Notifications**
 
 **Single Account:**
+
 ```bash
 aws cloudformation create-stack \
   --stack-name method-integration \
@@ -383,12 +398,13 @@ aws cloudformation create-stack \
   --parameters \
     ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
     ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
-    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+    ParameterKey=MethodDomain,ParameterValue=your.method.domain \
   --capabilities CAPABILITY_NAMED_IAM \
   --notification-arns arn:aws:sns:us-east-1:123456789012:cloudformation-notifications
 ```
 
 **StackSet:**
+
 ```bash
 aws cloudformation create-stack-set \
   --stack-set-name method-integration-stackset \
@@ -396,7 +412,7 @@ aws cloudformation create-stack-set \
   --parameters \
     ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
     ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
-    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+    ParameterKey=MethodDomain,ParameterValue=your.method.domain \
   --capabilities CAPABILITY_NAMED_IAM \
   --permission-model SERVICE_MANAGED \
   --notification-arns arn:aws:sns:us-east-1:123456789012:cloudformation-notifications
@@ -405,6 +421,7 @@ aws cloudformation create-stack-set \
 **What You'll Receive:**
 
 SNS notifications will be sent for stack events:
+
 - Stack creation started/completed
 - Stack update started/completed
 - Stack deletion started/completed
@@ -426,6 +443,7 @@ ResourceType: AWS::CloudFormation::Stack
 ## Support
 
 For assistance:
+
 - **CloudFormation issues**: Check stack events and CloudWatch Logs
 - **Method platform issues**: Contact Method support with your Provider ID
 - **Integration errors**: Review Lambda function logs

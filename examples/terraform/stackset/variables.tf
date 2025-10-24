@@ -17,7 +17,7 @@ variable "method_client_secret" {
 }
 
 variable "method_domain" {
-  description = "Domain for the Method platform (e.g., foo.method.delivery)"
+  description = "Domain for the Method platform (e.g., your.method.domain)"
   type        = string
 }
 

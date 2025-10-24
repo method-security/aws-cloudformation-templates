@@ -5,6 +5,7 @@ This Terraform module deploys the Method AWS integration CloudFormation stack to
 ## Overview
 
 This module creates:
+
 - An IAM role with SecurityAudit permissions for Method platform access
 - A Lambda function that registers the AWS account with Method's platform
 - A custom CloudFormation resource that generates a unique external ID for secure cross-account access
@@ -26,7 +27,7 @@ module "method_integration" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 }
 ```
 
@@ -39,7 +40,7 @@ module "method_integration" {
   stack_name             = "method-integration"
   method_client_id       = var.method_client_id
   method_client_secret   = var.method_client_secret
-  method_domain          = "your-domain.method.delivery"
+  method_domain          = "your.method.domain"
   provider_name          = "Production AWS Account"
   iam_role_name          = "MethodIntegrationRole"
   method_aws_account_id  = "340350203523"
@@ -79,27 +80,27 @@ output "external_id" {
 
 ## Input Variables
 
-| Variable | Description | Type | Default | Required |
-|----------|-------------|------|---------|----------|
-| `stack_name` | Name of the CloudFormation stack | `string` | `"method-integration"` | No |
-| `method_client_id` | OAuth2 Client ID for the Method platform | `string` | - | Yes |
-| `method_client_secret` | OAuth2 Client Secret for the Method platform | `string` | - | Yes |
-| `method_domain` | Domain for the Method platform (e.g., foo.method.delivery) | `string` | - | Yes |
-| `provider_name` | Name for the provider in Method platform | `string` | `"Method AWS Integration"` | No |
-| `iam_role_name` | Name of IAM role for Method AWS integration | `string` | `"MethodIntegrationRole"` | No |
-| `method_aws_account_id` | Method's AWS Account ID that will assume this role | `string` | `"340350203523"` | No |
-| `tags` | Tags to apply to the CloudFormation stack | `map(string)` | `{}` | No |
+| Variable                | Description                                        | Type          | Default                    | Required |
+| ----------------------- | -------------------------------------------------- | ------------- | -------------------------- | -------- |
+| `stack_name`            | Name of the CloudFormation stack                   | `string`      | `"method-integration"`     | No       |
+| `method_client_id`      | OAuth2 Client ID for the Method platform           | `string`      | -                          | Yes      |
+| `method_client_secret`  | OAuth2 Client Secret for the Method platform       | `string`      | -                          | Yes      |
+| `method_domain`         | Domain for the Method platform                     | `string`      | -                          | Yes      |
+| `provider_name`         | Name for the provider in Method platform           | `string`      | `"Method AWS Integration"` | No       |
+| `iam_role_name`         | Name of IAM role for Method AWS integration        | `string`      | `"MethodIntegrationRole"`  | No       |
+| `method_aws_account_id` | Method's AWS Account ID that will assume this role | `string`      | `"340350203523"`           | No       |
+| `tags`                  | Tags to apply to the CloudFormation stack          | `map(string)` | `{}`                       | No       |
 
 ## Outputs
 
-| Output | Description | Sensitive |
-|--------|-------------|-----------|
-| `method_integration_role_arn` | ARN of the Method Integration Role | No |
-| `external_id` | External ID for cross-account access from Method platform | Yes |
-| `provider_id` | Provider ID assigned by Method platform | No |
-| `provider_name` | Provider name registered with Method platform | No |
-| `role_name` | Name of the Method Integration Role | No |
-| `stack_id` | ID of the CloudFormation stack | No |
+| Output                        | Description                                               | Sensitive |
+| ----------------------------- | --------------------------------------------------------- | --------- |
+| `method_integration_role_arn` | ARN of the Method Integration Role                        | No        |
+| `external_id`                 | External ID for cross-account access from Method platform | Yes       |
+| `provider_id`                 | Provider ID assigned by Method platform                   | No        |
+| `provider_name`               | Provider name registered with Method platform             | No        |
+| `role_name`                   | Name of the Method Integration Role                       | No        |
+| `stack_id`                    | ID of the CloudFormation stack                            | No        |
 
 ## Security Considerations
 
@@ -111,16 +112,19 @@ output "external_id" {
 ## Deployment Steps
 
 1. **Initialize Terraform:**
+
    ```bash
    terraform init
    ```
 
 2. **Review the plan:**
+
    ```bash
    terraform plan
    ```
 
 3. **Apply the configuration:**
+
    ```bash
    terraform apply
    ```
@@ -150,6 +154,7 @@ terraform destroy
 ```
 
 This will:
+
 - Delete the IAM role
 - Remove the Lambda function
 - Deregister the provider from Method's platform
@@ -234,6 +239,7 @@ resource "aws_sns_topic_policy" "cloudformation_notifications" {
 **What You'll Receive:**
 
 EventBridge will send notifications to SNS for:
+
 - Stack creation started/completed
 - Stack updates
 - Stack deletion
@@ -260,6 +266,7 @@ aws cloudformation describe-stack-events \
 ### Stack Creation Fails
 
 If the stack creation fails, check:
+
 1. AWS credentials have sufficient permissions
 2. Method OAuth2 credentials are valid
 3. Method domain is correct
@@ -281,6 +288,7 @@ terraform state list
 ## Support
 
 For issues related to:
+
 - **Terraform module:** Check the CloudFormation stack events in AWS Console
 - **Method platform:** Contact Method support with your Provider ID
 - **Integration errors:** Review Lambda function logs in CloudWatch

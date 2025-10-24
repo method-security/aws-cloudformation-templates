@@ -2,21 +2,11 @@
 
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
-Official AWS integration templates for [Method](https://method.security) - a comprehensive security posture evaluation platform for cloud infrastructure.
+Official AWS integration templates for providing [Method](https://method.security) with read-only IAM access to your AWS environments.
 
 ## Overview
 
-This repository provides infrastructure-as-code templates to integrate your AWS accounts with Method's security platform. Method provides continuous security posture evaluation, compliance monitoring, and actionable remediation guidance for your AWS infrastructure.
-
-## What is Method?
-
-Method is a cybersecurity platform that:
-
-- **Evaluates** your AWS security posture continuously
-- **Identifies** misconfigurations and security risks
-- **Prioritizes** findings based on impact and exploitability
-- **Provides** actionable remediation guidance
-- **Monitors** compliance with industry frameworks (CIS, PCI-DSS, HIPAA, etc.)
+This repository provides infrastructure-as-code templates to integrate your AWS accounts with Method's security platform. Method continuously challenges your infrastructure to ensure that your organization is increasing its cyber readiness. One of the key mechanisms that this takes place is by understanding your AWS infrastructure via authenticated, read-only access.
 
 ## What This Integration Does
 
@@ -25,7 +15,6 @@ This integration creates:
 - **Read-only IAM role** with AWS-managed SecurityAudit permissions
 - **Secure cross-account access** from Method's platform using unique external IDs
 - **Automatic registration** with Method's platform via OAuth2
-- **No data exfiltration** - Method only reads AWS API metadata, not resource contents
 
 ## Quick Start
 
@@ -41,7 +30,7 @@ aws cloudformation create-stack \
   --parameters \
     ParameterKey=MethodClientId,ParameterValue=YOUR_CLIENT_ID \
     ParameterKey=MethodClientSecret,ParameterValue=YOUR_CLIENT_SECRET \
-    ParameterKey=MethodDomain,ParameterValue=your-domain.method.delivery \
+    ParameterKey=MethodDomain,ParameterValue=your.method.domain \
   --capabilities CAPABILITY_NAMED_IAM
 ```
 
@@ -55,7 +44,7 @@ module "method_integration" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 }
 ```
 
@@ -104,25 +93,17 @@ module "method_integration" {
 ### Required for All Methods
 
 - AWS account(s) with admin privileges
-- Method platform account ([Sign up](https://method.security))
+- Method platform account
 - Method OAuth2 credentials:
   - Client ID
   - Client Secret
-  - Domain (e.g., `yourcompany.method.delivery`)
+  - Domain
 
 ### For Organization-Wide Deployment
 
 - AWS Organizations enabled
 - CloudFormation StackSets trusted access enabled
 - Management account credentials
-
-## Getting Method Credentials
-
-1. Sign up for Method at [method.security](https://method.security)
-2. Log in to your Method dashboard
-3. Navigate to **Settings** → **API Credentials**
-4. Click **Create OAuth2 Client**
-5. Save your Client ID, Client Secret, and Domain
 
 ## Security & Permissions
 
@@ -139,7 +120,7 @@ module "method_integration" {
 - ✅ **OAuth2 authentication** - Secure platform registration
 - ✅ **No long-lived credentials** - Temporary session tokens only
 - ✅ **Principle of least privilege** - Read-only AWS-managed policy
-- ✅ **Cross-account access** - Method's AWS account ID is fixed (340350203523)
+- ✅ **Cross-account access** - Method's AWS account ID is fixed
 - ✅ **Open source** - Full transparency of deployed resources
 
 ### Compliance
@@ -149,7 +130,6 @@ This integration is designed for use in regulated environments:
 - **SOC 2** - Audit trail via CloudTrail
 - **HIPAA** - No PHI/PII access
 - **PCI-DSS** - Read-only, external ID protection
-- **FedRAMP** - Government-friendly architecture
 
 ## Detailed Documentation
 
@@ -217,7 +197,7 @@ organizational_unit_ids = ["ou-dev-xxxxxxxx", "ou-staging-xxxxxxxx", "ou-prod-xx
 
 **Goal:** Integrate Method using only Terraform (no manual CloudFormation)
 
-**Solution:** Use Terraform modules (they deploy CloudFormation under the hood)
+**Solution:** Use Terraform modules (which deploy CloudFormation under the hood)
 
 ```hcl
 module "method_integration" {
@@ -367,40 +347,6 @@ Found a bug or have a feature request?
    - CloudFormation/Terraform version
    - Relevant logs (redact sensitive info)
 
-## FAQ
-
-### Is this free to use?
-
-The templates are open source and free to use. Method platform pricing is available at [method.delivery/pricing](https://method.delivery/pricing).
-
-### Can I use this in production?
-
-Yes! These templates are production-ready and used by Method customers in regulated industries.
-
-### What AWS regions are supported?
-
-All commercial AWS regions. GovCloud and China regions may require modifications.
-
-### Can Method access my data?
-
-No. Method only has read-only access to AWS API metadata (configurations, settings, policies). It cannot access data within resources like S3 objects, database records, or EC2 instance contents.
-
-### How often does Method scan my accounts?
-
-Method performs continuous monitoring with scans typically running every few hours. Frequency may vary based on your subscription plan.
-
-### Can I customize the IAM role permissions?
-
-Yes, but it's not recommended. The AWS-managed SecurityAudit policy is designed for security auditing tools and is regularly updated by AWS. Reducing permissions may break Method's functionality.
-
-### What if I use AWS Control Tower?
-
-These templates work with AWS Control Tower. Use the StackSet deployment to target Control Tower OUs.
-
-### Can I deploy to AWS GovCloud?
-
-Yes, with modifications. Change the `MethodAWSAccountId` parameter to Method's GovCloud account ID (contact Method support for details).
-
 ## Support
 
 ### Community Support
@@ -411,20 +357,8 @@ Yes, with modifications. Change the `MethodAWSAccountId` parameter to Method's G
 ### Method Support
 
 - **Email**: support@method.security
-- **Documentation**: [docs.method.delivery](https://docs.method.delivery)
+- **Documentation**: [https://docs.method.delivery](https://docs.method.delivery)
 
 ## License
 
 This project is licensed under the Apache License 2.0 - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Built with ❤️ by the Method team
-- Thanks to all contributors
-- AWS CloudFormation and Terraform communities
-
----
-
-**Ready to secure your AWS infrastructure?**
-
-[Sign up for Method](https://method.security) | [Read the Docs](cloudformation/README.md) | [View Examples](examples/)

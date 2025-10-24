@@ -9,7 +9,7 @@
   },
   {
     "ParameterKey": "MethodDomain",
-    "ParameterValue": "your-domain.method.delivery"
+    "ParameterValue": "your.method.domain"
   },
   {
     "ParameterKey": "ProviderName",

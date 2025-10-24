@@ -32,7 +32,7 @@ cp terraform.tfvars.example terraform.tfvars
 ```hcl
 method_client_id     = "your-actual-client-id"
 method_client_secret = "your-actual-client-secret"
-method_domain        = "yourcompany.method.delivery"
+method_domain        = "your.method.domain"
 
 permission_model = "SERVICE_MANAGED"
 
@@ -51,7 +51,7 @@ target_regions = ["us-east-1", "us-west-2"]
 ```hcl
 method_client_id     = "your-actual-client-id"
 method_client_secret = "your-actual-client-secret"
-method_domain        = "yourcompany.method.delivery"
+method_domain        = "your.method.domain"
 
 permission_model = "SERVICE_MANAGED"
 
@@ -66,7 +66,7 @@ target_regions = ["us-east-1", "us-west-2"]
 ```hcl
 method_client_id     = "your-actual-client-id"
 method_client_secret = "your-actual-client-secret"
-method_domain        = "yourcompany.method.delivery"
+method_domain        = "your.method.domain"
 
 permission_model = "SELF_MANAGED"
 
@@ -94,6 +94,7 @@ terraform plan
 ```
 
 This shows you:
+
 - The StackSet to be created
 - Accounts/OUs that will receive stack instances
 - Regions for deployment
@@ -119,6 +120,7 @@ terraform show
 ## What Gets Created
 
 This configuration creates:
+
 - **CloudFormation StackSet** in the management account
 - **Stack instances** in each target account/region
 - **Per account**: IAM role, Lambda function, registration with Method
@@ -130,6 +132,7 @@ This configuration creates:
 Deploys to organizational units with automatic deployment to new accounts:
 
 **Deploy to Specific OUs:**
+
 ```hcl
 permission_model               = "SERVICE_MANAGED"
 deploy_to_organizational_units = true
@@ -138,6 +141,7 @@ auto_deployment_enabled        = true
 ```
 
 **Deploy to Entire Organization:**
+
 ```hcl
 permission_model           = "SERVICE_MANAGED"
 deploy_to_organization     = true
@@ -145,6 +149,7 @@ auto_deployment_enabled    = true
 ```
 
 **Benefits:**
+
 - Automatic deployment to new accounts
 - Centralized management
 - Easier to maintain
@@ -161,6 +166,7 @@ target_accounts  = ["123456789012", "234567890123"]
 ```
 
 **Benefits:**
+
 - Fine-grained control
 - Works across organizations
 - Explicit account targeting
@@ -170,6 +176,7 @@ target_accounts  = ["123456789012", "234567890123"]
 Deploy gradually to minimize risk:
 
 **Phase 1: Dev OU**
+
 ```hcl
 deploy_to_organizational_units = true
 organizational_unit_ids = ["ou-dev-xxxxxxxx"]
@@ -182,6 +189,7 @@ terraform apply
 ```
 
 **Phase 2: Add Staging**
+
 ```hcl
 deploy_to_organizational_units = true
 organizational_unit_ids = [
@@ -196,6 +204,7 @@ terraform apply
 ```
 
 **Phase 3: Add Production**
+
 ```hcl
 deploy_to_organizational_units = true
 organizational_unit_ids = [
@@ -233,31 +242,37 @@ max_concurrent_count    = 10
 Control how deployments proceed:
 
 ### Conservative (Safer)
+
 ```hcl
 failure_tolerance_count = 0
 max_concurrent_count    = 1
 region_concurrency_type = "SEQUENTIAL"
 ```
+
 - Stops on first failure
 - One account at a time
 - Regions deployed sequentially
 
 ### Balanced (Recommended)
+
 ```hcl
 failure_tolerance_count = 1
 max_concurrent_count    = 5
 region_concurrency_type = "SEQUENTIAL"
 ```
+
 - Allows 1 failure
 - 5 accounts concurrently
 - Regions deployed sequentially
 
 ### Aggressive (Faster)
+
 ```hcl
 failure_tolerance_count = 5
 max_concurrent_count    = 20
 region_concurrency_type = "PARALLEL"
 ```
+
 - Allows 5 failures
 - 20 accounts concurrently
 - All regions in parallel
@@ -277,6 +292,7 @@ Terraform will automatically update the StackSet and all instances.
 ### Add More OUs
 
 Edit `terraform.tfvars`:
+
 ```hcl
 deploy_to_organizational_units = true
 organizational_unit_ids = [
@@ -286,6 +302,7 @@ organizational_unit_ids = [
 ```
 
 Run:
+
 ```bash
 terraform apply
 ```
@@ -293,6 +310,7 @@ terraform apply
 ### Add More Accounts (SELF_MANAGED)
 
 Edit `terraform.tfvars`:
+
 ```hcl
 target_accounts = [
   "123456789012",  # Existing
@@ -302,6 +320,7 @@ target_accounts = [
 ```
 
 Run:
+
 ```bash
 terraform apply
 ```
@@ -315,6 +334,7 @@ terraform destroy
 ```
 
 Type `yes` when prompted. This will:
+
 1. Delete all stack instances
 2. Deregister all providers from Method
 3. Delete all IAM roles
@@ -361,12 +381,14 @@ aws cloudformation list-stack-instances \
 ### Error: "Service-managed permission model requires Organizations access"
 
 **Solution:**
+
 - Ensure you've enabled trusted access (see Setup step 1)
 - Verify you're using management account credentials
 
 ### Some Instances Fail
 
 **Diagnosis:**
+
 ```bash
 # Find failed instances
 aws cloudformation list-stack-instances \
@@ -381,6 +403,7 @@ aws cloudformation describe-stack-instance \
 ```
 
 **Common causes:**
+
 - IAM role name conflicts in specific accounts
 - Account quotas/limits
 - Network connectivity issues
@@ -389,12 +412,15 @@ aws cloudformation describe-stack-instance \
 ### Deployment is Slow
 
 **Solutions:**
+
 1. Increase `max_concurrent_count`:
+
    ```hcl
    max_concurrent_count = 20
    ```
 
 2. Use parallel region deployment:
+
    ```hcl
    region_concurrency_type = "PARALLEL"
    ```
@@ -510,6 +536,7 @@ Deployment times vary by number of accounts:
 ## Cost Considerations
 
 Method integration creates:
+
 - IAM roles: No cost
 - Lambda functions: Minimal cost (only runs during stack operations)
 - CloudFormation: No additional cost

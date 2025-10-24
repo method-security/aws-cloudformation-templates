@@ -5,7 +5,7 @@
 # Required: Method Platform Credentials
 method_client_id     = "your-client-id-here"
 method_client_secret = "your-client-secret-here"
-method_domain        = "your-domain.method.delivery"
+method_domain        = "your.method.domain"
 
 # Deployment Mode: Choose SERVICE_MANAGED (AWS Organizations) or SELF_MANAGED
 permission_model = "SERVICE_MANAGED"

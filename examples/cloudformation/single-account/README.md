@@ -17,9 +17,10 @@ cp parameters.json my-parameters.json
 ```
 
 Edit `my-parameters.json` with your values:
+
 - Replace `your-client-id-here` with your Method OAuth2 Client ID
 - Replace `your-client-secret-here` with your Method OAuth2 Client Secret
-- Replace `your-domain.method.delivery` with your Method domain
+- Replace `your.method.domain` with your Method domain
 - Optionally customize `ProviderName` and `IAMRoleName`
 
 ### 2. Deploy the stack
@@ -118,6 +119,7 @@ aws cloudformation create-stack \
 ```
 
 You'll receive email notifications for:
+
 - Stack creation/update/deletion events
 - Resource status changes
 - Failure notifications with details
@@ -148,10 +150,12 @@ aws logs tail /aws/lambda/method-integration-MethodAPICallFunction-XXXXX --follo
 ### Common Issues
 
 **Stack creation fails immediately:**
+
 - Check that your AWS credentials have sufficient permissions
 - Verify the template path is correct
 
 **Lambda function fails:**
+
 - Check CloudWatch Logs for detailed error messages
 - Verify Method credentials are correct
 - Ensure Method domain doesn't include `https://` prefix
@@ -166,6 +170,7 @@ aws logs tail /aws/lambda/method-integration-MethodAPICallFunction-XXXXX --follo
 ## Next Steps
 
 After successful deployment:
+
 1. Log in to Method dashboard
 2. Verify your AWS account appears in the Providers list
 3. Check that Method can successfully scan your account

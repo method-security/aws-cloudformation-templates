@@ -5,6 +5,7 @@ This Terraform module deploys the Method AWS integration CloudFormation StackSet
 ## Overview
 
 This module creates:
+
 - A CloudFormation StackSet that can deploy to multiple accounts
 - IAM roles with SecurityAudit permissions in each target account
 - Lambda functions that register each AWS account with Method's platform
@@ -24,18 +25,21 @@ This module creates:
 ### SERVICE_MANAGED (Recommended for AWS Organizations)
 
 This mode integrates with AWS Organizations and can automatically deploy to:
+
 - Specific Organizational Units (OUs) - requires `deploy_to_organizational_units = true`
 - Entire organization - requires `deploy_to_organization = true`
 - Automatically to new accounts added to the organization
 - Multiple regions simultaneously
 
 **Safety Feature:** You must explicitly enable either `deploy_to_organizational_units` or `deploy_to_organization` to prevent accidental deployments. The module includes validation to ensure:
+
 - Only one deployment target type is enabled at a time
 - When deploying to OUs, at least one OU ID must be specified
 
 ### SELF_MANAGED
 
 This mode allows you to specify exact account IDs and regions for deployment. Useful when:
+
 - You don't use AWS Organizations
 - You need fine-grained control over which accounts receive the integration
 - You're deploying to accounts in different organizations
@@ -50,7 +54,7 @@ module "method_integration_stackset" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 
   permission_model               = "SERVICE_MANAGED"
   deploy_to_organizational_units = true
@@ -68,7 +72,7 @@ module "method_integration_stackset" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 
   permission_model       = "SERVICE_MANAGED"
   deploy_to_organization = true
@@ -85,7 +89,7 @@ module "method_integration_stackset" {
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
-  method_domain        = "your-domain.method.delivery"
+  method_domain        = "your.method.domain"
 
   permission_model = "SELF_MANAGED"
   target_accounts  = ["123456789012", "234567890123", "345678901234"]
@@ -102,7 +106,7 @@ module "method_integration_stackset" {
   stack_set_name         = "method-integration-production"
   method_client_id       = var.method_client_id
   method_client_secret   = var.method_client_secret
-  method_domain          = "your-domain.method.delivery"
+  method_domain          = "your.method.domain"
   provider_name          = ""  # Uses default per-account naming
   iam_role_name          = "MethodIntegrationRole"
   method_aws_account_id  = "340350203523"
@@ -162,36 +166,36 @@ module "method_integration_stackset" {
 
 ## Input Variables
 
-| Variable | Description | Type | Default | Required |
-|----------|-------------|------|---------|----------|
-| `stack_set_name` | Name of the CloudFormation StackSet | `string` | `"method-integration-stackset"` | No |
-| `method_client_id` | OAuth2 Client ID for the Method platform | `string` | - | Yes |
-| `method_client_secret` | OAuth2 Client Secret for the Method platform | `string` | - | Yes |
-| `method_domain` | Domain for the Method platform | `string` | - | Yes |
-| `provider_name` | Name for the provider in Method platform (empty = per-account default) | `string` | `""` | No |
-| `iam_role_name` | Name of IAM role for Method AWS integration | `string` | `"MethodIntegrationRole"` | No |
-| `method_aws_account_id` | Method's AWS Account ID | `string` | `"340350203523"` | No |
-| `permission_model` | Permission model: SERVICE_MANAGED or SELF_MANAGED | `string` | `"SERVICE_MANAGED"` | No |
-| `target_accounts` | AWS account IDs to deploy to (SELF_MANAGED only) | `list(string)` | `[]` | No |
-| `target_regions` | AWS regions to deploy to | `list(string)` | `["us-east-1"]` | No |
-| `organizational_unit_ids` | OU IDs to deploy to (SERVICE_MANAGED only) | `list(string)` | `[]` | No |
-| `deploy_to_organizational_units` | Enable deployment to specific OUs (SERVICE_MANAGED only) | `bool` | `false` | No |
-| `deploy_to_organization` | Deploy to entire organization (SERVICE_MANAGED only) | `bool` | `false` | No |
-| `auto_deployment_enabled` | Auto-deploy to new accounts (SERVICE_MANAGED only) | `bool` | `true` | No |
-| `retain_stacks_on_account_removal` | Retain stacks when accounts removed (SERVICE_MANAGED only) | `bool` | `false` | No |
-| `configure_operation_preferences` | Configure operation preferences | `bool` | `true` | No |
-| `failure_tolerance_count` | Accounts that can fail before stopping | `number` | `0` | No |
-| `max_concurrent_count` | Maximum concurrent deployments | `number` | `1` | No |
-| `region_concurrency_type` | Region concurrency: SEQUENTIAL or PARALLEL | `string` | `"SEQUENTIAL"` | No |
-| `tags` | Tags to apply to the StackSet | `map(string)` | `{}` | No |
+| Variable                           | Description                                                            | Type           | Default                         | Required |
+| ---------------------------------- | ---------------------------------------------------------------------- | -------------- | ------------------------------- | -------- |
+| `stack_set_name`                   | Name of the CloudFormation StackSet                                    | `string`       | `"method-integration-stackset"` | No       |
+| `method_client_id`                 | OAuth2 Client ID for the Method platform                               | `string`       | -                               | Yes      |
+| `method_client_secret`             | OAuth2 Client Secret for the Method platform                           | `string`       | -                               | Yes      |
+| `method_domain`                    | Domain for the Method platform                                         | `string`       | -                               | Yes      |
+| `provider_name`                    | Name for the provider in Method platform (empty = per-account default) | `string`       | `""`                            | No       |
+| `iam_role_name`                    | Name of IAM role for Method AWS integration                            | `string`       | `"MethodIntegrationRole"`       | No       |
+| `method_aws_account_id`            | Method's AWS Account ID                                                | `string`       | `"340350203523"`                | No       |
+| `permission_model`                 | Permission model: SERVICE_MANAGED or SELF_MANAGED                      | `string`       | `"SERVICE_MANAGED"`             | No       |
+| `target_accounts`                  | AWS account IDs to deploy to (SELF_MANAGED only)                       | `list(string)` | `[]`                            | No       |
+| `target_regions`                   | AWS regions to deploy to                                               | `list(string)` | `["us-east-1"]`                 | No       |
+| `organizational_unit_ids`          | OU IDs to deploy to (SERVICE_MANAGED only)                             | `list(string)` | `[]`                            | No       |
+| `deploy_to_organizational_units`   | Enable deployment to specific OUs (SERVICE_MANAGED only)               | `bool`         | `false`                         | No       |
+| `deploy_to_organization`           | Deploy to entire organization (SERVICE_MANAGED only)                   | `bool`         | `false`                         | No       |
+| `auto_deployment_enabled`          | Auto-deploy to new accounts (SERVICE_MANAGED only)                     | `bool`         | `true`                          | No       |
+| `retain_stacks_on_account_removal` | Retain stacks when accounts removed (SERVICE_MANAGED only)             | `bool`         | `false`                         | No       |
+| `configure_operation_preferences`  | Configure operation preferences                                        | `bool`         | `true`                          | No       |
+| `failure_tolerance_count`          | Accounts that can fail before stopping                                 | `number`       | `0`                             | No       |
+| `max_concurrent_count`             | Maximum concurrent deployments                                         | `number`       | `1`                             | No       |
+| `region_concurrency_type`          | Region concurrency: SEQUENTIAL or PARALLEL                             | `string`       | `"SEQUENTIAL"`                  | No       |
+| `tags`                             | Tags to apply to the StackSet                                          | `map(string)`  | `{}`                            | No       |
 
 ## Outputs
 
-| Output | Description |
-|--------|-------------|
-| `stack_set_id` | ID of the CloudFormation StackSet |
-| `stack_set_arn` | ARN of the CloudFormation StackSet |
-| `stack_set_name` | Name of the CloudFormation StackSet |
+| Output            | Description                                    |
+| ----------------- | ---------------------------------------------- |
+| `stack_set_id`    | ID of the CloudFormation StackSet              |
+| `stack_set_arn`   | ARN of the CloudFormation StackSet             |
+| `stack_set_name`  | Name of the CloudFormation StackSet            |
 | `stack_instances` | List of stack instance IDs (SELF_MANAGED only) |
 
 ## Security Considerations
@@ -206,17 +210,20 @@ module "method_integration_stackset" {
 ### For SERVICE_MANAGED (AWS Organizations)
 
 1. **Enable trusted access for CloudFormation StackSets in your organization:**
+
    ```bash
    aws organizations enable-aws-service-access \
      --service-principal member.org.stacksets.cloudformation.amazonaws.com
    ```
 
 2. **Initialize Terraform:**
+
    ```bash
    terraform init
    ```
 
 3. **Review the plan:**
+
    ```bash
    terraform plan
    ```
@@ -229,15 +236,18 @@ module "method_integration_stackset" {
 ### For SELF_MANAGED
 
 1. **Ensure you have the necessary IAM roles in target accounts:**
+
    - AWSCloudFormationStackSetExecutionRole in each target account
    - AWSCloudFormationStackSetAdministrationRole in the administrator account
 
 2. **Initialize Terraform:**
+
    ```bash
    terraform init
    ```
 
 3. **Review the plan:**
+
    ```bash
    terraform plan
    ```
@@ -290,6 +300,7 @@ terraform destroy
 ```
 
 This will:
+
 - Delete all stack instances
 - Remove IAM roles from all accounts
 - Delete Lambda functions
@@ -301,6 +312,7 @@ This will:
 ### StackSet Creation Fails
 
 Check:
+
 1. AWS Organizations trusted access is enabled (SERVICE_MANAGED)
 2. Required IAM roles exist in target accounts (SELF_MANAGED)
 3. Method OAuth2 credentials are valid
@@ -309,6 +321,7 @@ Check:
 ### Stack Instance Fails to Deploy
 
 Check:
+
 1. Target account/region is valid
 2. IAM role name doesn't conflict
 3. CloudWatch Logs for the Lambda function in the target account
@@ -316,6 +329,7 @@ Check:
 ### Deployment is Slow
 
 Adjust operation preferences:
+
 - Increase `max_concurrent_count`
 - Change `region_concurrency_type` to "PARALLEL"
 - Increase `failure_tolerance_count` if some failures are acceptable
@@ -442,6 +456,7 @@ resource "aws_sns_topic_policy" "stackset_notifications" {
 **What You'll Receive:**
 
 Notifications for:
+
 - StackSet operations starting/completing
 - Stack instance creation/updates
 - Operation failures
@@ -493,6 +508,7 @@ aws cloudformation list-stack-set-operations \
 ## Support
 
 For issues related to:
+
 - **Terraform module:** Check CloudFormation StackSet operations in AWS Console
 - **Method platform:** Contact Method support
 - **AWS Organizations:** Review AWS Organizations and StackSets documentation

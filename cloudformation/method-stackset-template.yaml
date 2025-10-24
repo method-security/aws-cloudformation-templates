@@ -16,7 +16,7 @@ Parameters:
     Default: ""
   MethodDomain:
     Description: >-
-      Domain for the Method platform (e.g., dev.method.delivery)
+      Domain for the Method platform (do not include 'https://')
     Type: String
     Default: ""
   ProviderName:

@@ -23,7 +23,7 @@ Replace the placeholder values with your actual credentials:
 ```hcl
 method_client_id     = "your-actual-client-id"
 method_client_secret = "your-actual-client-secret"
-method_domain        = "yourcompany.method.delivery"
+method_domain        = "your.method.domain"
 ```
 
 **Important:** The `terraform.tfvars` file is already in `.gitignore` to prevent committing secrets.
@@ -65,6 +65,7 @@ terraform output -raw external_id
 ## What Gets Created
 
 This configuration creates:
+
 - CloudFormation stack named `method-integration`
 - IAM role with SecurityAudit permissions
 - Lambda function for Method platform registration
@@ -105,6 +106,7 @@ terraform destroy
 ```
 
 Type `yes` when prompted. This will:
+
 - Deregister the provider from Method platform
 - Delete the IAM role
 - Delete the Lambda function
@@ -117,7 +119,7 @@ Instead of `terraform.tfvars`, you can use environment variables:
 ```bash
 export TF_VAR_method_client_id="your-client-id"
 export TF_VAR_method_client_secret="your-client-secret"
-export TF_VAR_method_domain="yourcompany.method.delivery"
+export TF_VAR_method_domain="your.method.domain"
 
 terraform apply
 ```
@@ -167,6 +169,7 @@ terraform {
 ### Error: "No access token received"
 
 Check your Method credentials:
+
 ```bash
 # Verify credentials are set
 terraform console
@@ -177,6 +180,7 @@ terraform console
 ### Error: "Role already exists"
 
 An existing IAM role conflicts. Either:
+
 1. Delete the existing role
 2. Change `iam_role_name` in `terraform.tfvars`
 
