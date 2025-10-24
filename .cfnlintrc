@@ -1,0 +1,23 @@
+# CloudFormation Lint Configuration for Method Templates
+
+# Ignore rules that are not applicable to our use case
+ignore_checks:
+  - W3005  # DeletionPolicy not specified - acceptable for IAM roles
+  - W2001  # Parameter not used - acceptable for optional parameters
+  - I3013  # Avoid hardcoded ARNs - we need specific AWS account references
+
+# Include additional checks for security
+include_checks:
+  - I  # Informational
+  - W  # Warnings
+  - E  # Errors
+
+# Configure regions we care about
+regions:
+  - us-east-1
+  - us-east-2
+  - us-west-2
+  - eu-west-1
+  - ap-southeast-2
+
+# Custom resource types are handled by cfn-lint automatically

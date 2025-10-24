@@ -1,0 +1,39 @@
+name: 🔄 Pre-Merge Checks
+
+on:
+  pull_request:
+
+permissions:
+  id-token: write
+  packages: read
+  contents: read
+
+jobs:
+  lint:
+    name: 🔬 Lint CloudFormation
+    uses: ./.github/workflows/lint.yml
+    secrets: inherit
+
+  terraform-validate:
+    name: ✅ Validate Terraform
+    uses: ./.github/workflows/terraform-validate.yml
+    secrets: inherit
+
+  security:
+    name: 🔒 Security Scan
+    uses: ./.github/workflows/security.yml
+    secrets: inherit
+
+  check:
+    name: ✅ Check
+    if: always()
+    needs:
+      - lint
+      - terraform-validate
+      - security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all jobs to succeed
+        uses: re-actors/alls-green@release/v1
+        with:
+          jobs: ${{ toJSON(needs) }}

@@ -1,0 +1,16 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*'
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    name: Publish CloudFormation Templates to S3
+    uses: ./.github/workflows/publish-templates.yml
+    secrets: inherit
