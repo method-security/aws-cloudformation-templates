@@ -51,7 +51,7 @@ aws cloudformation create-stack \
 
 ```hcl
 module "method_integration" {
-  source = "github.com/method/aws-cloudformation-templates//terraform/single-account?ref=v1.0.0"
+  source = "github.com/method-security/aws-cloudformation-templates//terraform/single-account?ref=v1.0.0"
 
   method_client_id     = var.method_client_id
   method_client_secret = var.method_client_secret
@@ -358,8 +358,8 @@ We welcome contributions! This is an open-source project maintained by Method.
 
 Found a bug or have a feature request?
 
-1. Check [existing issues](https://github.com/method/aws-cloudformation-templates/issues)
-2. If not found, [create a new issue](https://github.com/method/aws-cloudformation-templates/issues/new)
+1. Check [existing issues](https://github.com/method-security/aws-cloudformation-templates/issues)
+2. If not found, [create a new issue](https://github.com/method-security/aws-cloudformation-templates/issues/new)
 3. Include:
    - Clear description
    - Steps to reproduce (for bugs)
@@ -405,8 +405,8 @@ Yes, with modifications. Change the `MethodAWSAccountId` parameter to Method's G
 
 ### Community Support
 
-- [GitHub Issues](https://github.com/method/aws-cloudformation-templates/issues) - Bug reports and feature requests
-- [GitHub Discussions](https://github.com/method/aws-cloudformation-templates/discussions) - Questions and community help
+- [GitHub Issues](https://github.com/method-security/aws-cloudformation-templates/issues) - Bug reports and feature requests
+- [GitHub Discussions](https://github.com/method-security/aws-cloudformation-templates/discussions) - Questions and community help
 
 ### Method Support
 

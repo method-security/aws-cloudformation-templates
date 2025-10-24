@@ -1,17 +1,73 @@
 # Robots
 CLAUDE.md
 
-# IDEs
-.idea
-.vscode
+# IDEs and Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
 
-# OS
+# OS Files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.bak
 
 # Python
-__pycache__
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
 
 # Terraform
 terraform.tfstate*
 terraform.tfvars
 .terraform*
+*.tfplan
+.terraform.lock.hcl
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# AWS
+.aws/
+credentials
+*.pem
+*.key
+
+# Secrets and Environment
+.env
+.env.local
+.env.*.local
+*.secret
+secrets.yaml
+secrets.yml
+
+# CloudFormation
+packaged-*.yaml
+packaged-*.yml
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
