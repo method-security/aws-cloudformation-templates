@@ -8,17 +8,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
 - CONTRIBUTING.md with comprehensive contribution guidelines
 - CODE_OF_CONDUCT.md with community standards
 - SECURITY.md with security vulnerability reporting process
 - CHANGELOG.md for tracking version history
 
 ### Changed
+
 - Updated GitHub repository references from `method` to `method-security` organization
 
-## [1.0.0] - 2025-01-XX
+## [0.1.0] - 2025-10-24
 
 ### Added
+
 - Documentation and OU configuration improvements
 - S3 publishing workflow for CloudFormation templates
 - Comprehensive Terraform modules for single-account and StackSet deployments
@@ -33,11 +36,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Automated provider registration/deregistration with Method platform
 
 ### Changed
+
 - Consolidated nested stacks into single templates for better maintainability
 - Improved Lambda function for Method API integration
 - Enhanced error handling and logging
 
 ### Fixed
+
 - CloudFormation linting issues
 - Default parameter values
 - OU targeting for StackSet deployments
@@ -45,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Release Types
 
 We use semantic versioning:
+
 - **Major** (x.0.0): Breaking changes that require user action
 - **Minor** (0.x.0): New features, backwards compatible
 - **Patch** (0.0.x): Bug fixes, backwards compatible
@@ -52,6 +58,7 @@ We use semantic versioning:
 ## How to Update
 
 ### CloudFormation
+
 ```bash
 aws cloudformation update-stack \
   --stack-name method-integration \
@@ -60,6 +67,7 @@ aws cloudformation update-stack \
 ```
 
 ### Terraform
+
 ```bash
 # Update the version in your module source
 module "method_integration" {
@@ -82,4 +90,4 @@ terraform apply
 ---
 
 [unreleased]: https://github.com/method-security/aws-cloudformation-templates/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/method-security/aws-cloudformation-templates/releases/tag/v1.0.0
+[0.1.0]: https://github.com/method-security/aws-cloudformation-templates/releases/tag/v1.0.0
