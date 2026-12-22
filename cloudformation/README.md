@@ -91,9 +91,9 @@ aws cloudformation create-stack-instances \
 
 Both templates create the following resources in each AWS account:
 
-1. **IAM Role** (`MethodIntegrationRole`):
+1. **IAM Role** (`MethodAssessmentRole`):
 
-   - Allows Method's AWS account (340350203523) to assume the role
+   - Allows Method's AWS account to assume the role. The exact principal is looked up from your Method instance
    - Attached policy: AWS managed `SecurityAudit` (read-only)
    - Protected by a unique external ID for security
 
@@ -128,7 +128,7 @@ Both templates create the following resources in each AWS account:
 | Parameter            | Description                     | Default                                                                    |
 | -------------------- | ------------------------------- | -------------------------------------------------------------------------- |
 | `ProviderName`       | Display name in Method platform | `Method AWS Integration` (single) or auto-generated per account (StackSet) |
-| `IAMRoleName`        | Name of the IAM role to create  | `MethodIntegrationRole`                                                    |
+| `IAMRoleName`        | Name of the IAM role to create  | `MethodAssessmentRole`                                                    |
 | `MethodAWSAccountId` | Method's AWS Account ID         | `340350203523`                                                             |
 
 ## Outputs
@@ -207,7 +207,7 @@ aws logs tail /aws/lambda/method-integration-MethodAPICallFunction-XXXXX
 ### Verify Role Creation
 
 ```bash
-aws iam get-role --role-name MethodIntegrationRole
+aws iam get-role --role-name MethodAssessmentRole
 ```
 
 ## Updating the Integration
@@ -225,6 +225,10 @@ aws cloudformation update-stack \
     ParameterKey=ProviderName,ParameterValue="New Provider Name" \
   --capabilities CAPABILITY_NAMED_IAM
 ```
+
+Updates keep the existing external ID. Changing `IAMRoleName` or `MethodDomain` registers a new connection and removes the old one, so you must delegate the new connection to your Method Environments.
+
+Stacks deployed from version 0.1.0 must first be updated to the current template with no parameter changes. Keep `IAMRoleName` set to its current value, because the default changed from `MethodIntegrationRole` to `MethodAssessmentRole`. Change parameters in a second update. Version 0.1.0 loses the external ID and deregisters the connection when a parameter such as the client secret or provider name changes.
 
 ## Removing the Integration
 
@@ -274,7 +278,7 @@ aws cloudformation delete-stack-set \
 
 **Solution:**
 
-1. Either delete the existing role: `aws iam delete-role --role-name MethodIntegrationRole`
+1. Either delete the existing role: `aws iam delete-role --role-name MethodAssessmentRole`
 2. Or use a different role name by setting `IAMRoleName` parameter
 
 ### Lambda Function Times Out
@@ -314,7 +318,7 @@ aws cloudformation delete-stack-set \
 **Solution:**
 
 1. Verify external ID in stack outputs matches Method's records
-2. Check role trust policy allows Method's account (340350203523)
+2. Check role trust policy allows the trusted role ARN shown in Method's **Add Cloud Connection** form
 3. Try redeploying the stack
 
 ## Best Practices

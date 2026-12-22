@@ -10,7 +10,7 @@ method_domain        = "your.method.domain"
 # Optional: Customize the integration
 # stack_name      = "method-integration"
 # provider_name   = "Method AWS Integration"
-# iam_role_name   = "MethodIntegrationRole"
+# iam_role_name   = "MethodAssessmentRole"
 
 # Optional: Tags
 # tags = {

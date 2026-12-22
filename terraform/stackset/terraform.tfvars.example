@@ -55,7 +55,7 @@ target_regions = ["us-east-1"]
 # Optional: Customize the integration
 # stack_set_name  = "method-integration-stackset"
 # provider_name   = ""  # Empty uses default per-account naming
-# iam_role_name   = "MethodIntegrationRole"
+# iam_role_name   = "MethodAssessmentRole"
 
 # Optional: Tags
 # tags = {

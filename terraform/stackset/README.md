@@ -108,7 +108,7 @@ module "method_integration_stackset" {
   method_client_secret   = var.method_client_secret
   method_domain          = "your.method.domain"
   provider_name          = ""  # Uses default per-account naming
-  iam_role_name          = "MethodIntegrationRole"
+  iam_role_name          = "MethodAssessmentRole"
   method_aws_account_id  = "340350203523"
 
   # Organization-wide deployment to specific OUs
@@ -173,7 +173,7 @@ module "method_integration_stackset" {
 | `method_client_secret`             | OAuth2 Client Secret for the Method platform                           | `string`       | -                               | Yes      |
 | `method_domain`                    | Domain for the Method platform                                         | `string`       | -                               | Yes      |
 | `provider_name`                    | Name for the provider in Method platform (empty = per-account default) | `string`       | `""`                            | No       |
-| `iam_role_name`                    | Name of IAM role for Method AWS integration                            | `string`       | `"MethodIntegrationRole"`       | No       |
+| `iam_role_name`                    | Name of IAM role for Method AWS integration                            | `string`       | `"MethodAssessmentRole"`        | No       |
 | `method_aws_account_id`            | Method's AWS Account ID                                                | `string`       | `"340350203523"`                | No       |
 | `permission_model`                 | Permission model: SERVICE_MANAGED or SELF_MANAGED                      | `string`       | `"SERVICE_MANAGED"`             | No       |
 | `target_accounts`                  | AWS account IDs to deploy to (SELF_MANAGED only)                       | `list(string)` | `[]`                            | No       |

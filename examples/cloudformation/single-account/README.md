@@ -62,7 +62,7 @@ aws cloudformation describe-stacks \
 [
   {
     "OutputKey": "MethodIntegrationRoleArn",
-    "OutputValue": "arn:aws:iam::123456789012:role/MethodIntegrationRole"
+    "OutputValue": "arn:aws:iam::123456789012:role/MethodAssessmentRole"
   },
   {
     "OutputKey": "ExternalId",
@@ -78,7 +78,7 @@ aws cloudformation describe-stacks \
   },
   {
     "OutputKey": "RoleName",
-    "OutputValue": "MethodIntegrationRole"
+    "OutputValue": "MethodAssessmentRole"
   }
 ]
 ```

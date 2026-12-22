@@ -241,7 +241,7 @@ aws cloudformation describe-stack-events --stack-name method-integration --max-i
 aws logs tail /aws/lambda/method-integration-MethodAPICallFunction-XXXXX --follow
 
 # IAM role verification
-aws iam get-role --role-name MethodIntegrationRole
+aws iam get-role --role-name MethodAssessmentRole
 
 # Terraform state
 terraform show

@@ -13,5 +13,5 @@ method_domain        = "your.method.domain"
 # Customization (OPTIONAL)
 stack_name    = "method-integration"
 provider_name = "Production AWS Account"
-iam_role_name = "MethodIntegrationRole"
+iam_role_name = "MethodAssessmentRole"
 environment   = "production"

@@ -30,7 +30,7 @@ variable "provider_name" {
 variable "iam_role_name" {
   description = "Customize the name of IAM role for Method AWS integration"
   type        = string
-  default     = "MethodIntegrationRole"
+  default     = "MethodAssessmentRole"
 }
 
 variable "method_aws_account_id" {

@@ -67,7 +67,7 @@ region_concurrency_type = "SEQUENTIAL"  # or "PARALLEL"
 provider_name = ""
 
 # IAM role name
-iam_role_name = "MethodIntegrationRole"
+iam_role_name = "MethodAssessmentRole"
 
 # Environment for tagging
 environment = "production"

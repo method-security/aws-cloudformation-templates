@@ -102,7 +102,7 @@ variable "provider_name" {
 variable "iam_role_name" {
   description = "Name of the IAM role for Method integration"
   type        = string
-  default     = "MethodIntegrationRole"
+  default     = "MethodAssessmentRole"
 }
 
 variable "environment" {
