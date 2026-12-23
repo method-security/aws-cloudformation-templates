@@ -13,10 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CODE_OF_CONDUCT.md with community standards
 - SECURITY.md with security vulnerability reporting process
 - CHANGELOG.md for tracking version history
+- Support for Method installations that assume the integration role directly
+- Tests for the registration Lambda
 
 ### Changed
 
 - Updated GitHub repository references from `method` to `method-security` organization
+- **Default role name is now `MethodAssessmentRole`.** To keep an existing connection when upgrading, set `IAMRoleName` (`iam_role_name` in Terraform) to `MethodIntegrationRole` unless you already set your own name. Otherwise the role is replaced and the new connection must be delegated again
+- The integration role now trusts the exact role reported by the Method instance instead of the whole Method account
+- The registration Lambda can now call `iam:GetRole`
+
+### Fixed
+
+- Stack updates no longer blank the external ID or deregister the connection. Update existing stacks to this version before changing any parameters
+- Changing `ProviderName` now updates the name in Method
 
 ## [0.1.0] - 2025-10-24
 

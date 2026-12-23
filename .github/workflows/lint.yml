@@ -34,3 +34,20 @@ jobs:
         run: |
           echo "Checking Terraform formatting..."
           terraform fmt -check -recursive terraform/
+
+  lambda-tests:
+    name: Registration Lambda Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run tests
+        run: |
+          pip install pyyaml
+          python -m unittest discover -s tests

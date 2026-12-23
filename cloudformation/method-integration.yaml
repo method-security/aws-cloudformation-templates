@@ -24,9 +24,9 @@ Parameters:
   IAMRoleName:
     Description: Customize the name of IAM role for Method AWS integration
     Type: String
-    Default: MethodIntegrationRole
+    Default: MethodAssessmentRole
   MethodAWSAccountId:
-    Description: Method's AWS Account ID that will assume this role
+    Description: Method's AWS Account ID to trust when the Method platform does not report the exact role that will assume this role
     Type: String
     Default: "340350203523"
 
@@ -47,6 +47,16 @@ Resources:
       Path: "/"
       ManagedPolicyArns:
         - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+      Policies:
+        # Updates read the external ID back from the integration role's trust policy.
+        # The role name can change during an update, so this cannot name a single role.
+        - PolicyName: ReadIntegrationRole
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: iam:GetRole
+                Resource: !Sub "arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*"
     UpdateReplacePolicy: Delete
     DeletionPolicy: Delete
 
@@ -65,6 +75,20 @@ Resources:
     UpdateReplacePolicy: Delete
     DeletionPolicy: Delete
 
+  # Looks up which principal the integration role must trust. This is separate from the registration
+  # so that adding it to an existing stack does not touch the registered connection.
+  MethodTrustPrincipal:
+    Type: "Custom::MethodTrustPrincipal"
+    Properties:
+      ServiceToken: !GetAtt MethodAPICallFunction.Arn
+      ClientId: !Ref MethodClientId
+      ClientSecret: !Ref MethodClientSecret
+      MethodDomain: !Ref MethodDomain
+      AWSPartition: !Ref AWS::Partition
+      FallbackAccountId: !Ref MethodAWSAccountId
+    UpdateReplacePolicy: Delete
+    DeletionPolicy: Delete
+
   # Lambda function for Method API integration
   MethodAPICallFunction:
     Type: "AWS::Lambda::Function"
@@ -75,15 +99,18 @@ Resources:
       Role: !GetAtt MethodAPIHandlerLambdaExecutionRole.Arn
       Handler: "index.handler"
       Runtime: "python3.11"
-      Timeout: 30
+      Timeout: 120
       Code:
         ZipFile: |
           import json
           import logging
+          import time
           import urllib.request
           import urllib.error
           import urllib.parse
+          import boto3
           import cfnresponse
+          from botocore.exceptions import ClientError
 
           LOGGER = logging.getLogger()
           LOGGER.setLevel(logging.INFO)
@@ -124,9 +151,10 @@ Resources:
                   LOGGER.error(f"OAuth2 request failed: {str(e)}")
                   raise
 
-          def register_provider_with_method(method_domain, auth_token, provider_name, role_arn):
-              """Register AWS provider with Method platform"""
-              url = f"https://{method_domain}/cloud-credentials/api/provider/register"
+          def register_provider_with_method(method_domain, auth_token, provider_name, role_arn, external_id="", allow_existing=False):
+              """Register AWS provider with Method platform, generating an external ID unless one is given"""
+              endpoint = "register-with-external-id" if external_id else "register"
+              url = f"https://{method_domain}/cloud-credentials/api/provider/{endpoint}"
 
               payload = {
                   "metadata": {
@@ -139,6 +167,9 @@ Resources:
                       }
                   }
               }
+
+              if external_id:
+                  payload["externalId"] = external_id
 
               data = json.dumps(payload).encode('utf-8')
               headers = {
@@ -155,6 +186,9 @@ Resources:
                       return response_data
               except urllib.error.HTTPError as e:
                   error_body = e.read().decode('utf-8') if e.fp else "No error details"
+                  if e.code == 409 and allow_existing:
+                      LOGGER.warning(f"{role_arn} is already registered, keeping the existing registration")
+                      return {}
                   LOGGER.error(f"HTTP Error {e.code}: {error_body}")
                   raise Exception(f"Method API call failed with HTTP {e.code}: {error_body}")
               except Exception as e:
@@ -194,13 +228,16 @@ Resources:
                   return
 
           def update_provider_in_method(method_domain, auth_token, provider_name, role_arn):
-              """Update AWS provider in Method platform. This is best effort and will not fail the stack set operation."""
-              url = f"https://{method_domain}/cloud-credentials/api/provider/update"
+              """Update the provider name in Method platform. This is best effort and will not fail the stack set operation."""
+              url = f"https://{method_domain}/cloud-credentials/api/provider/metadata"
 
               payload = {
-                  "type": "aws",
-                  "aws": {
-                      "arn": role_arn
+                  "name": provider_name,
+                  "provider": {
+                      "type": "aws",
+                      "aws": {
+                          "arn": role_arn
+                      }
                   }
               }
               data = json.dumps(payload).encode('utf-8')
@@ -212,26 +249,123 @@ Resources:
               try:
                   LOGGER.info(f"Updating provider in Method platform: {url} with payload: {payload}")
                   req = urllib.request.Request(url, data=data, headers=headers, method='POST')
-                  with urllib.request.urlopen(req, timeout=30) as response:
-                      response_body = response.read().decode('utf-8')
-                      response_data = json.loads(response_body)
-                      LOGGER.info(f"Method API response: {response_data}")
-                      return response_data
+                  with urllib.request.urlopen(req, timeout=30):
+                      LOGGER.info("Updated provider in Method platform")
               except urllib.error.HTTPError as e:
                   error_body = e.read().decode('utf-8') if e.fp else "No error details"
                   LOGGER.error(f"HTTP Error {e.code}: {error_body}")
-                  return
               except Exception as e:
                   LOGGER.error(f"Request failed: {str(e)}")
-                  return
 
+          def fetch_provider_id(method_domain, auth_token, role_arn):
+              """Look up the provider ID for a role. This is best effort and returns an empty string on failure."""
+              url = f"https://{method_domain}/cloud-credentials/api/provider/fetch"
+              data = json.dumps({"type": "aws", "aws": {"arn": role_arn}}).encode('utf-8')
+              headers = {
+                  'Content-Type': 'application/json',
+                  'Authorization': f'Bearer {auth_token}'
+              }
+
+              try:
+                  req = urllib.request.Request(url, data=data, headers=headers, method='POST')
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return json.loads(response.read().decode('utf-8')).get("id", "")
+              except Exception as e:
+                  LOGGER.error(f"Could not look up provider ID: {str(e)}")
+                  return ""
+
+          def fetch_trust_principal(properties):
+              """Return the principal the integration role must trust"""
+              partition = properties["AWSPartition"]
+              fallback = f"arn:{partition}:iam::{properties['FallbackAccountId']}:root"
+              # Method only reports a principal for the standard partition
+              if partition != "aws":
+                  return fallback
+
+              method_domain = properties["MethodDomain"]
+              auth_token = get_oauth_token(method_domain, properties["ClientId"], properties["ClientSecret"])
+              url = f"https://{method_domain}/cloud-credentials/api/provider/trust-principal?partition=AWS"
+              headers = {
+                  'Accept': 'application/json',
+                  'Authorization': f'Bearer {auth_token}'
+              }
+
+              try:
+                  req = urllib.request.Request(url, headers=headers, method='GET')
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      principal = json.loads(response.read().decode('utf-8'))
+              except urllib.error.HTTPError as e:
+                  # Older Method installations do not have this endpoint. They answer 405 when the
+                  # path matches the provider ID route, which only supports DELETE.
+                  if e.code in (404, 405):
+                      LOGGER.info(f"Method does not report a trust principal, trusting {fallback}")
+                      return fallback
+                  raise Exception(f"Trust principal lookup failed with HTTP {e.code}")
+
+              if not isinstance(principal, str) or not principal.startswith("arn:"):
+                  raise Exception("Method returned an invalid trust principal")
+              return principal
+
+          def handle_trust_principal(event, context):
+              """Handle the MethodTrustPrincipal custom resource"""
+              physical_resource_id = event.get("PhysicalResourceId") or "method-trust-principal"
+              status = "SUCCESS"
+              data = {}
+              reason = None
+              try:
+                  if event["RequestType"] != "Delete":
+                      data = {"Arn": fetch_trust_principal(event["ResourceProperties"])}
+              except Exception as e:
+                  LOGGER.error(f"Failed to look up trust principal: {e}")
+                  status = "FAILED"
+                  reason = f"Could not look up the Method trust principal: {e}"
+              cfnresponse.send(
+                  event,
+                  context,
+                  status,
+                  responseData=data,
+                  physicalResourceId=physical_resource_id,
+                  reason=reason,
+              )
+
+          def read_external_id(role_name):
+              """Return the external ID an existing role's trust policy requires, or an empty string if there is none."""
+              if not role_name:
+                  return ""
+              iam = boto3.client("iam")
+              attempts = 4
+              for attempt in range(1, attempts + 1):
+                  try:
+                      role = iam.get_role(RoleName=role_name)["Role"]
+                      break
+                  except ClientError as e:
+                      code = e.response["Error"]["Code"]
+                      if code == "NoSuchEntity":
+                          return ""
+                      # The read permission may have been granted moments ago by this same stack update
+                      if code != "AccessDenied" or attempt == attempts:
+                          raise
+                      time.sleep(5)
+
+              for statement in role["AssumeRolePolicyDocument"].get("Statement", []):
+                  external_id = statement.get("Condition", {}).get("StringEquals", {}).get("sts:ExternalId", "")
+                  if external_id:
+                      return external_id
+              return ""
 
           def handler(event, context):
               """Handle Lambda event from AWS CloudFormation"""
+              if event.get("ResourceType") == "Custom::MethodTrustPrincipal":
+                  handle_trust_principal(event, context)
+                  return
+
               external_id = ""
               provider_id = ""
               provider_name = ""
               account_id = ""
+              # CloudFormation deletes the old resource when this ID changes, which deregisters the
+              # old role. Keep it stable unless the registration itself moves to another role or domain.
+              physical_resource_id = event.get("PhysicalResourceId")
 
               try:
                   request_type = event["RequestType"]
@@ -246,6 +380,10 @@ Resources:
                   account_id = properties.get("AccountId", "")
                   aws_partition = properties.get("AWSPartition", "aws")
 
+                  # Set default provider name if not provided
+                  if not provider_name:
+                      provider_name = f"Method AWS Integration Account {account_id}"
+
                   # Construct the role ARN from the role name
                   role_arn = f"arn:{aws_partition}:iam::{account_id}:role/{iam_role_name}"
 
@@ -253,10 +391,6 @@ Resources:
                       # Validate required parameters
                       if not all([client_id, client_secret, method_domain, iam_role_name]):
                           raise Exception("Missing required parameters: ClientId, ClientSecret, MethodDomain, and IAMRoleName are required")
-
-                      # Set default provider name if not provided
-                      if not provider_name:
-                          provider_name = f"Method AWS Integration Account {account_id}"
 
                       # Get OAuth2 access token
                       LOGGER.info("Obtaining OAuth2 access token")
@@ -275,6 +409,8 @@ Resources:
 
                       LOGGER.info(f"Successfully registered with Method. Provider ID: {provider_id}, External ID: {external_id[:8]}...")
 
+                      physical_resource_id = f"{method_domain}/{role_arn}"
+
                       # Return success with external ID and other data
                       cfResponse = {
                           "Message": f"Method AWS Integration {request_type} request was successful.",
@@ -285,16 +421,35 @@ Resources:
                       }
 
                   elif request_type == "Update":
-                      # For updates, update the provider in Method platform
-                      LOGGER.info("Update operation - updating provider in Method platform")
-                      # Get OAuth2 access token
+                      # The role's trust policy uses the returned external ID, so every update must return the
+                      # same one. Method does not return it after registration, so read it from the role itself.
+                      old_properties = event.get("OldResourceProperties", {})
+                      old_role_name = old_properties.get("IAMRoleName", "")
+                      current_external_id = read_external_id(iam_role_name)
+                      external_id = current_external_id or read_external_id(old_role_name)
+                      if not external_id:
+                          raise Exception(f"No external ID found in the trust policy of {iam_role_name}. Delete and recreate the stack.")
+
                       access_token = get_oauth_token(method_domain, client_id, client_secret)
-                      update_provider_in_method(method_domain, access_token, provider_name, role_arn)
+
+                      if (method_domain, iam_role_name) == (old_properties.get("MethodDomain", ""), old_role_name):
+                          LOGGER.info("Update operation - updating provider in Method platform")
+                          update_provider_in_method(method_domain, access_token, provider_name, role_arn)
+                      else:
+                          # The old role is deregistered by the Delete that follows the physical ID change.
+                          # If the role already exists this is a rollback, and it may still be registered.
+                          LOGGER.info(f"Update operation - registering {role_arn} with the existing external ID")
+                          register_provider_with_method(
+                              method_domain, access_token, provider_name, role_arn,
+                              external_id=external_id, allow_existing=bool(current_external_id))
+                          physical_resource_id = f"{method_domain}/{role_arn}"
+
+                      provider_id = fetch_provider_id(method_domain, access_token, role_arn)
                       cfResponse = {
                           "Message": "Method AWS Integration Update request was successful.",
-                          "ExternalId": "",
+                          "ExternalId": external_id,
                           "AccountId": account_id,
-                          "ProviderId": "",
+                          "ProviderId": provider_id,
                           "ProviderName": provider_name
                       }
 
@@ -321,6 +476,7 @@ Resources:
                           context,
                           "FAILED",
                           responseData=cfResponse,
+                          physicalResourceId=physical_resource_id,
                           reason=json.dumps(cfResponse),
                       )
                       return
@@ -332,6 +488,7 @@ Resources:
                       context,
                       "SUCCESS",
                       responseData=cfResponse,
+                      physicalResourceId=physical_resource_id,
                   )
 
               except Exception as e:
@@ -342,6 +499,7 @@ Resources:
                       context,
                       "FAILED",
                       responseData=cfResponse,
+                      physicalResourceId=physical_resource_id,
                       reason=json.dumps(cfResponse),
                   )
 
@@ -356,7 +514,7 @@ Resources:
         Statement:
           - Effect: Allow
             Principal:
-              AWS: !Sub "arn:${AWS::Partition}:iam::${MethodAWSAccountId}:root"
+              AWS: !GetAtt MethodTrustPrincipal.Arn
             Action:
               - "sts:AssumeRole"
             Condition:

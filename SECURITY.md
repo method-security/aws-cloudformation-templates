@@ -81,12 +81,12 @@ These templates implement security best practices:
 ### Known Security Considerations
 
 1. **IAM Role Trust**
-   - The IAM role trusts Method's AWS account ID (340350203523)
+   - The IAM role trusts the exact role reported by your Method instance, or Method's AWS account ID (340350203523) if the instance does not report one
    - External ID provides additional security
    - You can delete the stack at any time to revoke access
 
 2. **Lambda Execution**
-   - Lambda function has minimal permissions
+   - Lambda function has minimal permissions: CloudWatch Logs and `iam:GetRole`, used to keep the external ID across updates
    - Function only runs during stack create/update/delete
    - No persistent compute resources
 

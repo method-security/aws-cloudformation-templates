@@ -17,6 +17,6 @@
   },
   {
     "ParameterKey": "IAMRoleName",
-    "ParameterValue": "MethodIntegrationRole"
+    "ParameterValue": "MethodAssessmentRole"
   }
 ]

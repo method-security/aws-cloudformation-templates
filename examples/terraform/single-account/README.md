@@ -252,8 +252,8 @@ Outputs:
 
 provider_id = "550e8400-e29b-41d4-a716-446655440000"
 provider_name = "Production AWS Account"
-role_arn = "arn:aws:iam::123456789012:role/MethodIntegrationRole"
-role_name = "MethodIntegrationRole"
+role_arn = "arn:aws:iam::123456789012:role/MethodAssessmentRole"
+role_name = "MethodAssessmentRole"
 
 external_id = <sensitive>
 ```

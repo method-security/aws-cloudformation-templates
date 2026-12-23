@@ -274,7 +274,7 @@ aws logs tail /aws/lambda/StackSet-method-integration-stackset-XXXXXX --follow
 
 **Stack instances fail with "Role name already exists":**
 
-- An existing IAM role conflicts with `MethodIntegrationRole`
+- An existing IAM role conflicts with `MethodAssessmentRole`
 - Either delete the existing role or use a different `IAMRoleName` parameter
 
 **Deployment is slow:**

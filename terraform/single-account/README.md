@@ -42,7 +42,7 @@ module "method_integration" {
   method_client_secret   = var.method_client_secret
   method_domain          = "your.method.domain"
   provider_name          = "Production AWS Account"
-  iam_role_name          = "MethodIntegrationRole"
+  iam_role_name          = "MethodAssessmentRole"
   method_aws_account_id  = "340350203523"
 
   tags = {
@@ -87,7 +87,7 @@ output "external_id" {
 | `method_client_secret`  | OAuth2 Client Secret for the Method platform       | `string`      | -                          | Yes      |
 | `method_domain`         | Domain for the Method platform                     | `string`      | -                          | Yes      |
 | `provider_name`         | Name for the provider in Method platform           | `string`      | `"Method AWS Integration"` | No       |
-| `iam_role_name`         | Name of IAM role for Method AWS integration        | `string`      | `"MethodIntegrationRole"`  | No       |
+| `iam_role_name`         | Name of IAM role for Method AWS integration        | `string`      | `"MethodAssessmentRole"`   | No       |
 | `method_aws_account_id` | Method's AWS Account ID that will assume this role | `string`      | `"340350203523"`           | No       |
 | `tags`                  | Tags to apply to the CloudFormation stack          | `map(string)` | `{}`                       | No       |
 
